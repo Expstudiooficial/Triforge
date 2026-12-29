@@ -1,0 +1,33 @@
+<resources>
+    <string name="ui_home">Domů</string>
+    <string name="ui_editor">Editor</string>
+    <string name="ui_plugins">Pluginy</string>
+    <string name="ui_settings">Nastavení</string>
+    <string name="ui_workspace">Tvůj pracovní prostor</string>
+    <string name="ui_current_project">AKTUÁLNÍ PROJEKT</string>
+    <string name="ui_working_project">Pracovní scéna</string>
+    <string name="ui_continue">Pokračovat v úpravách</string>
+    <string name="ui_projects">Všechny projekty</string>
+    <string name="ui_projects_unavailable">Správce projektů není v této verzi nainstalovaný. Soubory scén můžeš stále otevírat a exportovat.</string>
+    <string name="ui_new_template">Nová šablona</string>
+    <string name="ui_ai_summary">Připoj vlastní API klíč poskytovatele pro načítání modelů, text a důvěryhodné nástroje editoru.</string>
+    <string name="ui_draft">Nízká</string>
+    <string name="ui_balanced">Vyvážená</string>
+    <string name="ui_high">Vysoká</string>
+    <string name="ui_ultra">Ultra</string>
+    <string name="ui_render_pending">Náhled se spustí po otevření editoru.</string>
+    <string name="ui_add_entity">+ Přidat</string>
+    <string name="ui_plugins_unavailable">Správce pluginů není v této verzi nainstalovaný.</string>
+    <string name="ui_plugins_ready">Spravuj pluginy projektu a jejich oprávnění.</string>
+    <string name="ui_manage_plugins">Spravovat pluginy</string>
+    <string name="ui_render_settings">Kvalita vykreslování</string>
+    <string name="ui_render_help">Kvalitu změníš v náhledu editoru. Nízká a vyvážená jsou méně náročné režimy. Ultra je nejvyšší dostupná kvalita a může být na některých zařízeních pomalejší.</string>
+    <string name="ui_entity_count">Objekty: %1$d</string>
+    <string name="ui_frame_stats">Objekty: %1$d · %2$.1f ms%3$s</string>
+    <string name="ui_inspector_help">Vyber objekt ve scéně nebo klepni do náhledu.</string>
+    <string name="ui_expand">Zvětšit</string>
+    <string name="ui_restore_split">Rozdělit</string>
+    <string name="ui_expand_viewport">Zvětšit náhled</string>
+    <string name="ui_expand_panels">Zvětšit panely</string>
+    <string name="ui_interactive_frame">Interaktivní · %1$s</string>
+</resources>

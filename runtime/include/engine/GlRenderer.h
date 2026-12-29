@@ -9,7 +9,7 @@
 
 namespace engine {
 
-// OpenGL renderer backend (GLX on an X11 window).
+// OpenGL renderer backend (GLX on X11, WGL on Win32, offscreen OpenGL ES 3/EGL on Android).
 //
 // Renders the same scene the software rasterizer renders — cube/plane/
 // sphere/glTF meshes, PBR (Cook-Torrance GGX + ACES) or Lambert shading,
@@ -47,12 +47,16 @@ namespace engine {
 // reported verbatim and must never be described as hardware GPU unless it
 // actually is one.
 //
+// Android builds use an EGL ES3 pbuffer with HeadlessWindow and renderToTexture,
+// readTexturePixels, or render (offscreen readback). The same shader math
+// is translated to GLSL ES 300; actual GL_RENDERER identifies the driver.
+// Native swap/present calls are explicitly unsupported in this offscreen backend.
 // No GL headers or link-time GL dependency: libGL is dlopened and the
-// GL/GLX ABI is declared locally, like the Vulkan probe. Requires a native
-// X11 window (nativeDisplay/nativeHandle); headless windows are refused
-// with a reason. Windows/Android GL backends do not exist yet. The GL
-// context/programs are cached between calls on the same window; destroy
-// the renderer before its window.
+// GL/GLX and EGL/ES ABI declarations are local. GLX requires a native X11
+// window; EGL preview accepts HeadlessWindow and has no visible swapchain.
+// Desktop WGL uses a native Win32 drawable; Android remains an offscreen EGL renderer without a native swapchain. The context and
+// programs are cached across calls; destroy the renderer before its window
+// and keep EGL calls/destruction on the owning worker thread.
 
 struct GlRenderResult {
     bool ok = false;

@@ -51,6 +51,9 @@ JNIEXPORT jlong JNICALL JNI_METHOD(open)(JNIEnv* env,jclass,jbyteArray path){
 JNIEXPORT void JNICALL JNI_METHOD(close)(JNIEnv*,jclass,jlong h){
     delete reinterpret_cast<Session*>(static_cast<std::uintptr_t>(h));
 }
+JNIEXPORT jboolean JNICALL JNI_METHOD(canAutosave)(JNIEnv* env,jclass,jlong h){
+    return call<jboolean>(env,JNI_FALSE,[&](){return session(h).canAutosave();});
+}
 JNIEXPORT jbyteArray JNICALL JNI_METHOD(status)(JNIEnv* env,jclass,jlong h){
     return call<jbyteArray>(env,nullptr,[&](){return raw(env,session(h).status());});
 }
@@ -169,6 +172,9 @@ JNIEXPORT jlong JNICALL JNI_METHOD(frameRevision)(JNIEnv* env,jclass,jlong h){
 }
 JNIEXPORT jint JNICALL JNI_METHOD(renderScale)(JNIEnv* env,jclass,jlong h){
     return call<jint>(env,1,[&](){return session(h).renderScale();});
+}
+JNIEXPORT jbyteArray JNICALL JNI_METHOD(renderBackend)(JNIEnv* env,jclass,jlong h){
+    return call<jbyteArray>(env,nullptr,[&](){return raw(env,session(h).renderBackend());});
 }
 JNIEXPORT jdouble JNICALL JNI_METHOD(renderMilliseconds)(JNIEnv* env,jclass,jlong h){
     return call<jdouble>(env,0,[&](){return session(h).frame().milliseconds;});

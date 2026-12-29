@@ -8,7 +8,7 @@ namespace {
 using Entries=std::unordered_map<std::string,std::string>;
 const Entries& slovak(){
     static const Entries values={
-        {"Ready","Pripravené"},{"Editor","Editor"},{"AI / MCP","AI / MCP"},{"objects","objektov"},
+        {"New project","Nový projekt"}, {"Create project?","Vytvoriť projekt?"}, {"Create project","Vytvoriť projekt"}, {"Create a new project and replace the unsaved working scene?","Vytvoriť nový projekt a nahradiť neuloženú pracovnú scénu?"}, {"Create a separate project file?","Vytvoriť samostatný súbor projektu?"}, {"Choose a new, unused .tfedit path","Vyber novú, nepoužitú cestu .tfedit"}, {"New project saved","Nový projekt uložený"}, {"New working scene","Nová pracovná scéna"},{"Ready","Pripravené"},{"Editor","Editor"},{"AI / MCP","AI / MCP"},{"objects","objektov"},
         {"Unsaved changes","Neuložené zmeny"},{"Language","Jazyk"},{"+ Cube","+ Kocka"},
         {"+ Empty","+ Prázdny"},{"Undo","Späť"},{"Redo","Znova"},{"Duplicate","Duplikovať"},
         {"Delete","Odstrániť"},{"Play","Spustiť"},{"Gizmos","Ovládače"},{"Move","Posun"},
@@ -105,7 +105,40 @@ const Entries& slovak(){
         {"Neon Studio loaded (unsaved)","Neónové štúdio načítané (neuložené)"},
         {"Direct OpenGL","Priame OpenGL"},{"Direct OpenGL preview","Priamy OpenGL náhľad"},{"Last OpenGL render","Posledný OpenGL render"},
         {"Auto","Auto"},{"Auto tier","Automatická úroveň"},{"Auto paused for plugin renderer","Automatika pozastavená pre vykresľovač doplnku"},{"Economy","Úsporná"},{"Low","Nízka"},{"Ultra","Ultra"},
-        {"Target","Cieľ"},{"Average","Priemer"},{"Real rendered frame-loop samples only; idle and cached frames ignored.","Merajú sa iba skutočne vykreslené snímky; nečinné a uložené snímky sa ignorujú."}
+        {"Target","Cieľ"},{"Average","Priemer"},{"Real rendered frame-loop samples only; idle and cached frames ignored.","Merajú sa iba skutočne vykreslené snímky; nečinné a uložené snímky sa ignorujú."},
+        {"Home / Projects","Domov / Projekty"},
+        {"Scene","Scéna"},
+        {"Assets","Zdroje"},
+        {"Settings","Nastavenia"},
+        {"AI panel unavailable in this host.","Panel AI nie je v tomto hostiteľovi dostupný."},
+        {"Project path","Cesta projektu"},
+        {"Runtime export path","Cesta exportu runtime"},
+        {"Projects","Projekty"},
+        {"Save, reopen or export the active working scene.","Uložte, znovu otvorte alebo exportujte aktívnu scénu."},
+        {"Active project","Aktívny projekt"},
+        {"Untitled scene","Nepomenovaná scéna"},
+        {"No unsaved edits","Žiadne neuložené úpravy"},
+        {"Open scene editor","Otvoriť editor scény"},
+        {"Project files","Súbory projektu"},
+        {"Recent projects","Nedávne projekty"},
+        {"Saved and opened projects will appear here.","Tu sa zobrazia uložené a otvorené projekty."},
+        {"Create primitives or open an included studio scene.","Vytvorte primitíva alebo otvorte dostupnú štúdiovú scénu."},
+        {"Create scene objects","Vytvoriť objekty scény"},
+        {"Scene asset references","Odkazy na zdroje scény"},
+        {"No meshes in the active scene.","V aktívnej scéne nie je geometria."},
+        {"References","Odkazy"},
+        {"External glTF rendering is unavailable in this preview.","Vykreslenie externého glTF nie je dostupné v tomto náhľade."},
+        {"Editor controls and renderer preferences.","Ovládanie editora a nastavenia vykresľovača."},
+        {"Appearance","Vzhľad"},
+        {"Graphite","Grafit"},
+        {"Rounded dark theme","Zaoblený tmavý motív"},
+        {"Language selector is available in the header.","Výber jazyka sa nachádza v hlavičke."},
+        {"Viewport preferences","Nastavenia náhľadu"},
+        {"Reset viewport settings","Obnoviť nastavenia náhľadu"},
+        {"About TriForge","O TriForge"},
+        {"Updates are available from the header when a feed is configured.","Ak je nastavený zdroj aktualizácií, sú dostupné v hlavičke."},
+        {"STATUS","STAV"},
+        {"Current scene preview","Náhľad aktuálnej scény"}
     };
     return values;
 }

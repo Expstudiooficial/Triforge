@@ -71,12 +71,12 @@ def validate_manifest_tree(output):
     # literal true/false. An absent flag means false. Unknown output fails closed.
     need(re.search(r'^\s*E: manifest(?:\s|$)', output, re.M) and re.search(r'^\s*E: application(?:\s|$)', output, re.M), 'Unexpected Android manifest dump')
     for key in ('debuggable', 'testOnly'):
-        attrs = re.findall(r'^\s*A: android:' + key + r'(?:\([^\n]*?\))?=(.*)$', output, re.M)
+        attrs = re.findall(r'^\s*A:\s+(?:android|http://schemas\.android\.com/apk/res/android):' + key + r'(?:\([^\n]*?\))?\s*=(.*)$', output, re.M)
         need(len(attrs) <= 1, 'Duplicate Android ' + key + ' flag')
         if attrs:
             # AAPT2 can annotate literal boolean types. Only a clear false/zero is allowed.
             text = attrs[0].strip()
-            need(bool(re.fullmatch(r'(?:\(type 0x12\)\s*)?(?:0x0+|0|false)(?:\s*\(Raw: "false"\))?', text)), 'APK is debug/test-only or flag is ambiguous: ' + key)
+            need(bool(re.fullmatch(r'(?:\(type 0x12\)\s*)?(?:0x0+|0|false|"false")(?:\s*\(Raw: "false"\))?', text)), 'APK is debug/test-only or flag is ambiguous: ' + key)
 
 
 def validate_zip(apk):

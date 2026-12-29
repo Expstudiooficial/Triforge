@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pm_title">Projekty</string>
+    <string name="pm_close">Zavrieť</string>
+    <string name="pm_create">Nový projekt</string>
+    <string name="pm_empty">Zatiaľ nemáš žiadny projekt. Vytvor projekt a začni upravovať.</string>
+    <string name="pm_warning">Poškodené alebo nečitateľné projekty (%1$d) zostali zachované.</string>
+    <string name="pm_archived">Archivovaný</string>
+    <string name="pm_current">Aktuálny</string>
+    <string name="pm_restore">Obnoviť</string>
+    <string name="pm_cancel">Zrušiť</string>
+    <string name="pm_open">Otvoriť editor</string>
+    <string name="pm_rename">Premenovať projekt</string>
+    <string name="pm_duplicate">Duplikovať projekt</string>
+    <string name="pm_archive">Archivovať projekt</string>
+    <string name="pm_archive_explanation">Projekt sa skryje z aktívneho zoznamu, ale jeho súbory ostanú v zariadení. Kedykoľvek ho obnov v Projektoch.</string>
+    <string name="pm_copy_name">%1$s kópia</string>
+    <string name="pm_name">Názov projektu</string>
+    <string name="pm_continue">Pokračovať</string>
+    <string name="pm_invalid_name">Použi 1–80 znakov bez oddeľovačov cesty alebo riadiacich znakov.</string>
+</resources>
+

@@ -11,11 +11,16 @@
 #include <array>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace triforge::editor {
 enum class PreviewCommand { Start, PauseResume, Step, Stop };
+enum class WorkspacePage { Scene, Home, Assets, Settings };
 struct Workspace {
     Document document;
+    WorkspacePage page=WorkspacePage::Scene;
+    std::vector<std::string> recentProjects; // saved project files in app directory plus confirmed save/load paths
+    std::array<char,512> newProjectPath{};
     Localization locale;
     UpdateResult updateResult;
     std::function<void()> checkUpdates;
@@ -32,6 +37,7 @@ struct Workspace {
     std::function<void()> loadPluginAction,unloadPluginAction;
     ProjectFiles projectFiles;
     std::string pendingLoadPath;
+    bool pendingLoadPrompt=false;
     bool draftDirty() const { return inspectorSource && inspectorDraft && *inspectorSource != *inspectorDraft; }
     bool unsaved() const { return projectFiles.dirty(document) || draftDirty(); }
     std::array<char,256> search{};
@@ -81,7 +87,7 @@ struct Workspace {
     Workspace();
 };
 struct WidgetBounds { ImVec2 min{},max{}; };
-struct WorkspaceFrameInfo { WidgetBounds addCube,undo,exportScene,applyInspector,viewportImage,materialStudio,loadDemoConfirm,loadDemoCancel,saveProject,loadProject,loadConfirm,loadCancel; std::array<WidgetBounds,3> gizmoHandles{},transformTools{}; WidgetBounds physicsToggle,physicsBody,physicsCollider,neonStudio,neonConfirm,neonCancel; WidgetBounds snapTool,languagePicker,cameraMode,focusCamera,resetCamera,playPreview,pausePreview,stepPreview,stopPreview; std::vector<WidgetBounds> languageOptions; WidgetBounds qualityPicker,exposureSlider,postButton,bloomToggle,fxaaToggle,directToggle; std::vector<WidgetBounds> qualityOptions; WidgetBounds updatesButton,checkUpdateButton,dismissUpdateButton,installUpdateButton,pluginButton,inspectPluginButton,trustPluginButton,cancelPluginButton,unloadPluginButton,closePluginButton; std::vector<WidgetBounds> pluginCommandButtons,pluginRendererButtons; WidgetBounds builtinRendererButton; };
+struct WorkspaceFrameInfo { WidgetBounds homePage,scenePage,assetsPage,settingsPage,agentPanelButton,newProjectButton,newProjectConfirm,newProjectCancel; std::vector<WidgetBounds> recentProjectButtons; WidgetBounds resetViewportSettings; WidgetBounds addCube,undo,exportScene,applyInspector,viewportImage,materialStudio,loadDemoConfirm,loadDemoCancel,saveProject,loadProject,loadConfirm,loadCancel; std::array<WidgetBounds,3> gizmoHandles{},transformTools{}; WidgetBounds physicsToggle,physicsBody,physicsCollider,neonStudio,neonConfirm,neonCancel; WidgetBounds snapTool,languagePicker,cameraMode,focusCamera,resetCamera,playPreview,pausePreview,stepPreview,stopPreview; std::vector<WidgetBounds> languageOptions; WidgetBounds qualityPicker,exposureSlider,postButton,bloomToggle,fxaaToggle,directToggle; std::vector<WidgetBounds> qualityOptions; WidgetBounds updatesButton,checkUpdateButton,dismissUpdateButton,installUpdateButton,pluginButton,inspectPluginButton,trustPluginButton,cancelPluginButton,unloadPluginButton,closePluginButton; std::vector<WidgetBounds> pluginCommandButtons,pluginRendererButtons; WidgetBounds builtinRendererButton; };
 void applyEditorTheme();
 WorkspaceFrameInfo drawEditorWorkspace(Workspace&);
 }

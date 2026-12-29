@@ -22,9 +22,10 @@ import zlib
 
 PACKAGE = "com.expstudio.triforge"
 ACTIVITY = PACKAGE + "/.MainActivity"
-APP_FILE = "files/working.tfproj"
+ACTIVE_PROJECT = "files/projects-v1/last-opened.id"
+PROJECT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
 BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\Z")
-DETAILS = re.compile(r"^Exp_studio · (\d+) entities · CPU ([0-9.,]+) ms(?: · (\d+)× SSAA)?$")
+DETAILS = re.compile(r"^(?:Exp_studio · )?(\d+) entities · (?:CPU )?([0-9.,]+) ms(?: · (\d+)× SSAA)?(?: · .*)?$")
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
@@ -234,7 +235,9 @@ class Emulator:
         return doc
 
     def project(self):
-        raw = self.call("exec-out", "run-as", PACKAGE, "cat", APP_FILE, timeout=12)
+        marker = self.call("exec-out", "run-as", PACKAGE, "cat", ACTIVE_PROJECT, timeout=12).decode("utf-8").strip()
+        require(PROJECT_ID.fullmatch(marker), "Active project marker missing or invalid UUID")
+        raw = self.call("exec-out", "run-as", PACKAGE, "cat", f"files/projects-v1/{marker}/scene.tfproj", timeout=12)
         entity_rows(raw)  # Reject bad/missing data, including run-as diagnostics.
         return raw
 
@@ -271,25 +274,44 @@ class Emulator:
         for direction in (False, True):
             for _ in range(7):
                 root = self.until("editor UI", self.xml, seconds=35)
-                hits = [n for n in app_nodes(root) if n.get("text") == title
+                hits = [n for n in app_nodes(root) if n.get("text", "").casefold() == title.casefold()
                         and n.get("enabled") == "true" and rect(n)]
                 if hits:
                     self.tap(hits[0])
                     return
+                if not any(n.get("class") == "android.widget.ScrollView" for n in app_nodes(root)):
+                    time.sleep(.5)
+                    continue
                 self.scroll(root, down=direction)
         raise SmokeError("Couldn't find enabled widget: " + title)
+
+    def new_project(self):
+        self.click_text("New project")
+        root=self.until("project name dialog",self.xml,seconds=25)
+        fields=[n for n in app_nodes(root) if n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
+        require(fields,"New project name entry missing")
+        self.tap(fields[0]);self.shell("input", "text", "TriForge-CI")
+        self.click_text("Continue")
+        self.click_text("Home")
+        self.click_text("New template")
+        self.click_text("Neon studio")
+        self.click_text("Continue")
+
+    def open_editor(self):
+        self.click_text("Editor")
+
+    def create_cube(self):
+        self.click_text("+ Add")
+        self.click_text("+ Cube")
 
     def screenshot(self, name):
         # Return to the top so the actual rendered viewport is visible, not the
         # editor's lower scrolling form. Use the viewport accessibility label.
-        # Start from a stable scroll origin even if the heading is partly visible.
-        for _ in range(3):
-            root = self.until("editor UI", self.xml, seconds=35)
-            self.scroll(root, down=False)
+        # Modern editor keeps the viewport visible outside the panel ScrollViews.
         for _ in range(6):
             root = self.until("editor UI", self.xml, seconds=35)
             candidates = [n for n in app_nodes(root)
-                          if n.get("content-desc") == "TriForge rendered scene"]
+                          if n.get("content-desc", "").startswith("TriForge rendered scene")]
             if candidates:
                 area = rect(candidates[0])
                 # At the top, both viewport heading and preview are visible.
@@ -299,7 +321,9 @@ class Emulator:
                     (self.directory / f"{name}.png").write_bytes(raw)
                     print(name, signature, flush=True)
                     return signature
-            self.scroll(root, down=False)
+            if any(n.get("class") == "android.widget.ScrollView" for n in app_nodes(root)):
+                self.scroll(root, down=False)
+            else:time.sleep(.4)
         raise SmokeError("Could not expose the scene viewport for screenshot")
 
     def diagnostics(self):
@@ -354,11 +378,12 @@ def main():
         emulator.install(args.apk.resolve())
         emulator.reset_test_app()
         emulator.launch()
+        emulator.new_project()
         (count, _, _), baseline = emulator.wait_scene(first=True)
         require(count > 0, "Expected actual populated TriForge scene")
         initial = emulator.screenshot("01-initial")
 
-        emulator.click_text("+ Cube")
+        emulator.create_cube()
         _, created = emulator.wait_scene(count + 1)
         old_rows, new_rows = entity_rows(baseline), entity_rows(created)
         require(new_rows[:-1] == old_rows and ' "Cube" ' in new_rows[-1],
@@ -376,10 +401,11 @@ def main():
                 undone_image["sample_sha256"] == initial["sample_sha256"],
                 "Undo did not restore original rendered viewport pixels")
 
-        emulator.click_text("+ Cube")
+        emulator.create_cube()
         _, saved = emulator.wait_scene(count + 1)
         require(entity_rows(saved)[:-1] == old_rows, "Second Cube creation was not persisted")
         emulator.launch()  # force-stop + actual Activity relaunch
+        emulator.open_editor()
         _, reopened = emulator.wait_scene(count + 1, first=True)
         require(reopened == saved, "Working project bytes changed across relaunch")
 
@@ -387,6 +413,7 @@ def main():
         # retention path. This is intentionally NOT proof of a version upgrade.
         emulator.install(args.apk.resolve())
         emulator.launch()
+        emulator.open_editor()
         _, reinstalled = emulator.wait_scene(count + 1, first=True)
         require(reinstalled == saved, "Working project bytes changed after same-APK reinstall")
         persisted = emulator.screenshot("04-persisted")
@@ -395,12 +422,12 @@ def main():
                   "initial": initial, "created": created_image, "undone": undone_image,
                   "persisted": persisted, "ultra": None}
         if args.ultra:
-            emulator.click_text("Balanced · 640 × 480")
-            emulator.click_text("Ultra · 800 × 600 / SSAA")
+            emulator.click_text("Balanced")
+            emulator.click_text("Ultra")
             (actual_count, elapsed, scale), after = emulator.wait_scene(count + 1, ssaa=2)
             require(after == saved and actual_count == count + 1,
                     "Quality change must not mutate authored project bytes")
-            report["ultra"] = {"scale": scale, "cpu_render_ms": elapsed,
+            report["ultra"] = {"scale": scale, "render_ms": elapsed,
                                "screenshot": emulator.screenshot("05-ultra")}
         (directory / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print("PASS Android MainActivity real render, create/undo, autosaved bytes across relaunch/reinstall"

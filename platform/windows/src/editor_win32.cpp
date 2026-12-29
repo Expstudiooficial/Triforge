@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include "triforge/cpu_imgui_presenter.hpp"
+#include "triforge/win32_gpu_preview.hpp"
 #include "triforge/editor_workspace.hpp"
 #include "triforge/software_viewport.hpp"
 #include "triforge/physics_preview.hpp"
@@ -195,8 +196,8 @@ int main(int argc,char** argv){
     Context context;auto& io=ImGui::GetIO();io.IniFilename=nullptr;
     io.BackendPlatformName="TriForge Win32";io.BackendRendererName="TriForge CPU DIB";
     io.BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;
-    Workspace ws;SoftwareViewport view;PhysicsPreview preview;UpdateChecker updater;PluginHost pluginHost(ws.document);
-    ws.directAvailable=false;ws.cameraNavigationAvailable=true;ws.qualityAvailable=true;ws.editorCamera=OrbitCamera{};
+    Workspace ws;SoftwareViewport view;triforge::platform::Win32GpuPreview gpuView;bool gpuFailed=false;std::string gpuFailure;PhysicsPreview preview;UpdateChecker updater;PluginHost pluginHost(ws.document);
+    ws.page=smoke?WorkspacePage::Scene:WorkspacePage::Home;ws.directAvailable=!smoke;ws.directEnabled=!smoke;ws.cameraNavigationAvailable=true;ws.qualityAvailable=true;ws.editorCamera=OrbitCamera{};
 #ifdef TRIFORGE_HAS_ULTRA
     ws.ultraAvailable=true;
 #endif
@@ -208,6 +209,14 @@ int main(int argc,char** argv){
         if(project.size()>=ws.projectPath.size()||output.size()>=ws.exportPath.size()){std::cerr<<"Data path too long\n";return 2;}
         std::snprintf(ws.projectPath.data(),ws.projectPath.size(),"%s",project.c_str());
         std::snprintf(ws.exportPath.data(),ws.exportPath.size(),"%s",output.c_str());
+        std::error_code scanError;
+        for(std::filesystem::directory_iterator it(dirs->projects,scanError),end; !scanError&&it!=end;it.increment(scanError)){
+            if(ws.recentProjects.size()>=10)break;
+            std::error_code itemError;
+            if(std::filesystem::is_regular_file(it->symlink_status(itemError))&&!itemError&&it->path().extension()==".tfedit"){
+                auto path=it->path().string();if(path.size()<ws.projectPath.size())ws.recentProjects.push_back(path);
+            }
+        }
     }
     for(const auto& path:localePacks){std::ifstream pack(std::filesystem::u8path(path),std::ios::binary);
         if(!pack||!ws.locale.addPack(pack,error)){std::cerr<<"Language pack unavailable: "<<error<<"\n";return 2;}}
@@ -260,7 +269,7 @@ int main(int argc,char** argv){
 
     WinState state;state.smoke=smoke;state.workspace=&ws;
     WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=procedure;
-    wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"TriForgeEditorWin32";
+    wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(wc.hInstance,MAKEINTRESOURCEW(101));wc.hIconSm=wc.hIcon;wc.lpszClassName=L"TriForgeEditorWin32";
     if(!RegisterClassExW(&wc)){std::cerr<<"Could not register Win32 window\n";return 3;}
     Window window;RECT rect{0,0,1280,800};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
     window.handle=CreateWindowExW(0,wc.lpszClassName,L"TriForge Editor | Exp_studio",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
@@ -361,16 +370,30 @@ int main(int argc,char** argv){
                 ws.viewportLabel=ws.selectedPluginRenderer;ws.previewDiagnostics.reset();
                 ws.viewportPick={};ws.viewportGizmo={};ws.viewportFocus={};rendered=true;
             }
-        }else if(view.refresh(document,profile.width,profile.height,error,ws.editorCamera,profile.rendering)){
+        }else{
+            if(!ws.directEnabled){gpuFailed=false;gpuFailure.clear();}
+            if(ws.directEnabled&&!gpuFailed&&!profile.rendering.ultra){
+                if(gpuView.refresh(document,profile.width,profile.height,ws.editorCamera,profile.rendering,error)){
+                    const auto d=gpuView.diagnostics();const auto revision=d.revision;
+                    textures[1]={2,d.width,d.height,gpuView.rgba()};ws.previewDiagnostics=d;
+                    ws.viewportLabel="OpenGL WGL | "+gpuView.driver();
+                    ws.viewportPick=[&gpuView,revision](double u,double v){return gpuView.pick(u,v,revision);};
+                    ws.viewportGizmo=[&gpuView,revision](EntityId id){return gpuView.gizmo(id,revision);};
+                    ws.viewportFocus=[&gpuView,revision](EntityId id){return gpuView.worldPivot(id,revision);};rendered=true;
+                }else{gpuFailed=true;gpuFailure=error;}
+            }
+            if(!rendered&&view.refresh(document,profile.width,profile.height,error,ws.editorCamera,profile.rendering)){
             const auto& f=view.frame();textures[1]={2,f.width,f.height,f.rgba};
             const auto revision=f.revision;ws.previewDiagnostics=view.diagnostics();
             ws.viewportLabel=std::string(ws.locale.text("CPU scene preview"))+" | Win32 DIB";
+            if(ws.directEnabled&&gpuFailed&&!profile.rendering.ultra)ws.viewportLabel+=" (WGL unavailable: "+gpuFailure+")";
             ws.viewportPick=[&view,revision](double u,double v){return view.pick(u,v,revision);};
             ws.viewportGizmo=[&view,revision](EntityId id){return view.translationGizmo(id,revision);};
             ws.viewportFocus=[&view,revision](EntityId id){return view.worldPivot(id,revision);};rendered=true;
             if(smoke&&presented==0)initialPixels=f.rgba;
             if(smoke&&presented==6)createdPixels=f.rgba;
             if(smoke&&presented==10)restoredPixels=f.rgba;
+            }
         }
         ws.viewportFlipY=false;ws.viewportTexture=rendered?2:0;
         ws.viewportTextureSize=rendered?ImVec2{static_cast<float>(textures[1].width),static_cast<float>(textures[1].height)}:ImVec2{};

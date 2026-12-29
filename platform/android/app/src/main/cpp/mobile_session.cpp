@@ -1,9 +1,12 @@
 #include "mobile_session.hpp"
+#include "mobile_gles_resolve.hpp"
+#include <chrono>
 #include "triforge/scene_presets.hpp"
 #include "triforge/preview_scene.hpp"
 #include "triforge/ultra_rendering.hpp"
 #include <algorithm>
 #include <cmath>
+#include <new>
 #include <sstream>
 #include <utility>
 namespace triforge::mobile {
@@ -46,7 +49,8 @@ bool Session::select(ed::EntityId id){
 }
 bool Session::pick(double u,double v,std::uint64_t displayedRevision){
     if(displayedRevision!=displayRevision_)return reject("Preview changed; tap again");
-    auto hit=activeUltra_&&ultraScene_?ed::pickPreviewGeometry(*ultraScene_,ultraFrame_.width,ultraFrame_.height,u,v):viewport_.pick(u,v,viewport_.frame().revision);
+    auto hit=activeGles_&&glesScene_?ed::pickPreviewGeometry(*glesScene_,glesFrame_.width,glesFrame_.height,u,v):
+        activeUltra_&&ultraScene_?ed::pickPreviewGeometry(*ultraScene_,ultraFrame_.width,ultraFrame_.height,u,v):viewport_.pick(u,v,viewport_.frame().revision);
     if(!hit.valid)return reject("Preview changed; tap again");
     return select(hit.entity.value_or(0));
 }
@@ -138,8 +142,92 @@ std::optional<std::string> Session::exportProject(){
     auto data=stream.str();if(data.size()>kMaxProject){reject("Project exceeds mobile 4 MiB limit");return {};}
     return data;
 }
+bool Session::refreshGles(int width,int height,unsigned quality){
+    const auto started=std::chrono::steady_clock::now();
+    ed::PostEffects post;post.bloom=quality!=0;post.fxaa=quality!=0;
+    auto chosen=quality==0?ed::PreviewQuality::Draft:quality==1?ed::PreviewQuality::Balanced:ed::PreviewQuality::High;
+    auto profile=ed::qualityProfile(chosen,.85f,post);
+    width=std::min(width,quality==3?800:profile.width);
+    height=std::min(height,quality==3?600:profile.height);
+    std::string serialized;
+    if(!ed::previewSceneJson(document_,serialized,glesError_))return false;
+    if(glesScene_&&glesLastScene_==serialized&&glesLastCamera_==camera_&&glesQuality_==quality&&
+       glesFrame_.width==width&&glesFrame_.height==height&&!glesFrame_.rgba.empty()){
+        if(!activeGles_)glesFrame_.revision=++displayRevision_;
+        activeGles_=true;activeUltra_=false;renderBackend_=glesBackend_;return true;
+    }
+    const bool newScene=!glesScene_||glesLastScene_!=serialized;
+    auto snapshot=newScene?std::make_shared<engine::SceneLoadResult>(engine::loadSceneJson(serialized)):glesScene_;
+    // Existing native shader supports at most four point lights. Keep the
+    // CPU path for scenes it cannot faithfully render, without disabling
+    // future eligible scenes.
+    if(!snapshot->ok){glesError_="Scene load failed";return false;}
+    if(snapshot->scene.registry().count<engine::PointLight>()>4){
+        glesError_="scene exceeds GLES point-light capacity";return false;
+    }
+    auto transient=newScene?engine::kInvalidEntity:glesTransient_;
+    if(!ed::selectRuntimePreviewCamera(*snapshot,snapshot->camera,transient,camera_)){
+        glesError_="No usable preview camera";return false;
+    }
+    auto restoreCamera=[&](){if(!newScene&&glesScene_)ed::selectRuntimePreviewCamera(
+        *glesScene_,glesScene_->camera,glesTransient_,glesLastCamera_);};
+    auto style=ed::previewRenderSettings(profile.rendering);
+    int rw=width,rh=height,scale=1;
+    if(quality==3){
+        auto limits=triforge::runtime::UltraLimits::mobile();limits.maxRenderPixels=1'920'000;
+        auto plan=triforge::runtime::planUltra(width,height,limits);
+        if(!plan.valid){restoreCamera();glesError_="Ultra resolution exceeds budget";return false;}
+        rw=plan.renderWidth;rh=plan.renderHeight;scale=plan.scale;
+        style=triforge::runtime::ultraSettings(plan,style);
+    }
+    // Runtime scene loading assigns new mesh identities: evict previous
+    // buffers only on scene edit. Camera-only frames keep cached geometry.
+    if(newScene)glesRenderer_.clearCache();
+    auto result=glesRenderer_.renderToTexture(glesWindow_,snapshot->scene,snapshot->camera,rw,rh,style);
+    if(!result.ok){
+        restoreCamera();glesError_=result.error.empty()?"EGL frame unavailable":result.error;
+        glesFailed_=true;return false;
+    }
+    std::vector<std::uint8_t> source;
+    if(!glesRenderer_.readTexturePixels(glesWindow_,result.textureId,rw,rh,source,&glesError_)){
+        restoreCamera();glesFailed_=true;return false;
+    }
+    ed::PreviewFrame next;
+    if(!detail::resolveGlesReadback(source,rw,rh,scale,next.rgba)){
+        restoreCamera();glesError_="Invalid GLES readback";glesFailed_=true;return false;
+    }
+    next.width=width;next.height=height;next.entityCount=snapshot->entityCount;next.lightCount=snapshot->lightCount;
+    next.entitiesDrawn=result.stats.entitiesDrawn;next.triangles=result.stats.trianglesDrawn;
+    next.shadowsRendered=result.stats.shadowMapRendered;next.postApplied=result.stats.postApplied;
+    next.hdrTarget=result.stats.hdrTarget;next.ultraScale=quality==3?scale:0;
+    next.ambientOcclusionApplied=result.stats.ambientOcclusionApplied;next.warnings=snapshot->warnings;
+    renderBackend_="OpenGL ES: "+(result.renderer.empty()?std::string("unknown driver"):result.renderer);
+    if(style.postEnabled()&&!next.hdrTarget)renderBackend_+=" (LDR target)";
+    if(style.postEnabled()&&!next.postApplied)renderBackend_+=" (post unavailable)";
+    if(quality==3)renderBackend_+=" (AO unavailable)";
+    glesBackend_=renderBackend_;
+    next.milliseconds=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+    next.revision=++displayRevision_;
+    glesFrame_=std::move(next);glesScene_=std::move(snapshot);glesTransient_=transient;
+    glesLastScene_=std::move(serialized);glesLastCamera_=camera_;glesQuality_=quality;glesScale_=scale;
+    activeGles_=true;activeUltra_=false;glesError_.clear();return true;
+}
 bool Session::refresh(int width,int height,unsigned quality){
     if(width<1||height<1||width>960||height>720||quality>3)return reject("Invalid mobile viewport settings");
+    std::string cpuLabel="CPU rasterizer";
+#if defined(__ANDROID__) || defined(TRIFORGE_MOBILE_EGL_TEST)
+    if(!glesFailed_){
+        try { if(refreshGles(width,height,quality))return true; }
+        catch(const std::bad_alloc&) {
+            // Optional GLES allocation failure: leave the old pick snapshot
+            // consistent and use the existing bounded software path.
+            if(glesScene_)ed::selectRuntimePreviewCamera(*glesScene_,glesScene_->camera,
+                glesTransient_,glesLastCamera_);
+            glesFailed_=true;glesError_="EGL allocation failed";
+        }
+    }
+    cpuLabel="CPU fallback: "+(glesError_.empty()?std::string("EGL unavailable"):glesError_.substr(0,180));
+#endif
     ed::PostEffects post;post.bloom=quality!=0;post.fxaa=quality!=0;
     if(quality==3){
         width=std::min(width,800);height=std::min(height,600);
@@ -147,7 +235,7 @@ bool Session::refresh(int width,int height,unsigned quality){
         if(!ed::previewSceneJson(document_,serialized,error))return reject("Preview unavailable: "+error);
         if(ultraScene_&&ultraLastScene_==serialized&&ultraLastCamera_==camera_&&ultraFrame_.width==width&&ultraFrame_.height==height){
             if(!activeUltra_)++displayRevision_;
-            activeUltra_=true;return true;
+            activeUltra_=true;activeGles_=false;renderBackend_=cpuLabel;return true;
         }
         auto snapshot=std::make_shared<engine::SceneLoadResult>(engine::loadSceneJson(serialized));
         engine::Entity transient=engine::kInvalidEntity;
@@ -167,7 +255,8 @@ bool Session::refresh(int width,int height,unsigned quality){
         auto toByte=[](float v){return static_cast<std::uint8_t>(triforge::runtime::finiteDisplay(v)*255.f+.5f);};
         for(const auto& pixel:rendered.image.pixels){next.rgba.push_back(toByte(pixel.x));next.rgba.push_back(toByte(pixel.y));next.rgba.push_back(toByte(pixel.z));next.rgba.push_back(255);}
         ultraFrame_=std::move(next);ultraScene_=std::move(snapshot);ultraScale_=rendered.plan.scale;
-        ultraLastScene_=std::move(serialized);ultraLastCamera_=camera_;activeUltra_=true;ultraFrame_.revision=++displayRevision_;
+        ultraLastScene_=std::move(serialized);ultraLastCamera_=camera_;activeUltra_=true;activeGles_=false;
+        renderBackend_=cpuLabel;ultraFrame_.revision=++displayRevision_;
         return true;
     }
     auto chosen=quality==0?ed::PreviewQuality::Draft:quality==1?ed::PreviewQuality::Balanced:ed::PreviewQuality::High;
@@ -177,7 +266,7 @@ bool Session::refresh(int width,int height,unsigned quality){
     std::string error;
     const auto previous=viewport_.frame().revision;
     if(!viewport_.refresh(document_,width,height,error,camera_,profile.rendering))return reject("Preview unavailable: "+error);
-    if(activeUltra_||previous!=viewport_.frame().revision)++displayRevision_;
-    activeUltra_=false;return true;
+    if(activeGles_||activeUltra_||previous!=viewport_.frame().revision)++displayRevision_;
+    activeUltra_=false;activeGles_=false;renderBackend_=cpuLabel;return true;
 }
 }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_no_project">No project selected</string>
+    <string name="ui_project_failed">Project action failed. Existing files were kept.</string>
+    <string name="ui_project_recovery_warning">Some project data could not be opened; existing files were preserved.</string>
+</resources>

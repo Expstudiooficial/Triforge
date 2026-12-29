@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">Project plugins</string>
+    <string name="plugins_close">Close</string>
+    <string name="plugins_intro">Install reviewed declarative scene commands for this project. Windows native DLL plugins are not supported on Android.</string>
+    <string name="plugins_count">Installed: %1$d / %2$d</string>
+    <string name="plugins_import">Import plugin JSON</string>
+    <string name="plugins_install_sample">Review Neon Tools example</string>
+    <string name="plugins_enabled">Enabled</string>
+    <string name="plugins_disabled">Disabled</string>
+    <string name="plugins_review">Inspect commands and permissions</string>
+    <string name="plugins_enable">Enable for this project</string>
+    <string name="plugins_disable">Disable for this project</string>
+    <string name="plugins_run">Run: %1$s</string>
+    <string name="plugins_remove">Remove plugin</string>
+    <string name="plugins_remove_note">Remove this plugin from the project? Existing scene changes remain and no command runs.</string>
+    <string name="plugins_store_error">Could not save plugin settings. Previous plugin settings remain.</string>
+    <string name="plugins_store_corrupt">Plugin storage could not be verified. It was preserved; no plugins will run.</string>
+    <string name="plugins_working">Working…</string>
+    <string name="plugins_empty">No plugins installed for this project.</string>
+    <string name="plugins_capability_warning">Only the listed scene operations can run. No executable code, external files, network access, API keys, native libraries or system commands. Each command is started manually.</string>
+    <string name="plugins_selected_scope">Changes the currently selected scene entity.</string>
+    <string name="plugins_root_scope">Creates one root scene entity.</string>
+    <string name="plugins_manifest_invalid">Invalid or unsupported plugin manifest.</string>
+    <string name="plugins_import_error">Plugin import failed. Select a valid UTF-8 JSON plugin manifest of at most 32 KiB.</string>
+    <string name="plugins_already_installed">This exact plugin is already installed.</string>
+    <string name="plugins_limit">This project has reached the installed plugin limit.</string>
+    <string name="plugins_trust_note">Trust this exact manifest only? Installation is disabled until you enable it. No command runs now.</string>
+    <string name="plugins_replace_note">This replaces a different version with the same plugin ID. Review and trust these exact new bytes; the new version is disabled initially.</string>
+    <string name="plugins_trust_title">Review and trust plugin</string>
+    <string name="plugins_trust_install">Trust exact manifest and install</string>
+    <string name="plugins_confirm_run">Confirm plugin command</string>
+    <string name="plugins_execute">Execute command</string>
+    <string name="plugins_execute_error">Plugin command failed.</string>
+    <string name="plugins_busy">Editor is busy. Try again after the current task completes.</string>
+</resources>

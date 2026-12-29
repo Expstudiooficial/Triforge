@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">Doplnky projektu</string>
+    <string name="plugins_close">Zavrieť</string>
+    <string name="plugins_intro">Nainštalujte skontrolované deklaratívne príkazy scény pre tento projekt. Natívne DLL doplnky systému Windows nie sú v Androide podporované.</string>
+    <string name="plugins_count">Nainštalované: %1$d / %2$d</string>
+    <string name="plugins_import">Importovať JSON doplnok</string>
+    <string name="plugins_install_sample">Skontrolovať ukážku Neon Tools</string>
+    <string name="plugins_enabled">Zapnutý</string>
+    <string name="plugins_disabled">Vypnutý</string>
+    <string name="plugins_review">Skontrolovať príkazy a oprávnenia</string>
+    <string name="plugins_enable">Zapnúť pre tento projekt</string>
+    <string name="plugins_disable">Vypnúť pre tento projekt</string>
+    <string name="plugins_run">Spustiť: %1$s</string>
+    <string name="plugins_remove">Odstrániť doplnok</string>
+    <string name="plugins_remove_note">Odstrániť tento doplnok z projektu? Zmeny scény zostanú a žiadny príkaz sa nespustí.</string>
+    <string name="plugins_store_error">Nastavenia doplnku sa nepodarilo uložiť. Predchádzajúce nastavenia zostali zachované.</string>
+    <string name="plugins_store_corrupt">Úložisko doplnkov sa nepodarilo overiť. Zostalo zachované a žiadny doplnok sa nespustí.</string>
+    <string name="plugins_working">Pracujem…</string>
+    <string name="plugins_empty">Pre tento projekt nie sú nainštalované doplnky.</string>
+    <string name="plugins_capability_warning">Spustiť sa dajú iba uvedené operácie scény. Bez spustiteľného kódu, externých súborov, siete, API kľúčov, natívnych knižníc alebo systémových príkazov. Každý príkaz sa spúšťa ručne.</string>
+    <string name="plugins_selected_scope">Zmení aktuálne vybranú entitu scény.</string>
+    <string name="plugins_root_scope">Vytvorí jednu koreňovú entitu scény.</string>
+    <string name="plugins_manifest_invalid">Neplatný alebo nepodporovaný manifest doplnku.</string>
+    <string name="plugins_import_error">Import doplnku zlyhal. Vyberte platný manifest JSON UTF-8 s veľkosťou najviac 32 KiB.</string>
+    <string name="plugins_already_installed">Tento presný doplnok je už nainštalovaný.</string>
+    <string name="plugins_limit">Tento projekt dosiahol limit nainštalovaných doplnkov.</string>
+    <string name="plugins_trust_note">Dôverovať iba tomuto presnému manifestu? Doplnok zostane vypnutý, kým ho nezapnete. Teraz sa nespustí žiadny príkaz.</string>
+    <string name="plugins_replace_note">Toto nahradí inú verziu s rovnakým ID doplnku. Skontrolujte a potvrďte presný nový obsah. Nová verzia je najprv vypnutá.</string>
+    <string name="plugins_trust_title">Skontrolovať a potvrdiť doplnok</string>
+    <string name="plugins_trust_install">Potvrdiť presný manifest a nainštalovať</string>
+    <string name="plugins_confirm_run">Potvrdiť príkaz doplnku</string>
+    <string name="plugins_execute">Vykonať príkaz</string>
+    <string name="plugins_execute_error">Príkaz doplnku zlyhal.</string>
+    <string name="plugins_busy">Editor pracuje. Skúste znova po dokončení aktuálnej úlohy.</string>
+</resources>

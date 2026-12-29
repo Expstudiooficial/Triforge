@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">Doplňky projektu</string>
+    <string name="plugins_close">Zavřít</string>
+    <string name="plugins_intro">Nainstalujte zkontrolované deklarativní příkazy scény pro tento projekt. Nativní DLL doplňky systému Windows nejsou v Androidu podporovány.</string>
+    <string name="plugins_count">Nainstalované: %1$d / %2$d</string>
+    <string name="plugins_import">Importovat JSON doplněk</string>
+    <string name="plugins_install_sample">Zkontrolovat ukázku Neon Tools</string>
+    <string name="plugins_enabled">Zapnutý</string>
+    <string name="plugins_disabled">Vypnutý</string>
+    <string name="plugins_review">Zkontrolovat příkazy a oprávnění</string>
+    <string name="plugins_enable">Zapnout pro tento projekt</string>
+    <string name="plugins_disable">Vypnout pro tento projekt</string>
+    <string name="plugins_run">Spustit: %1$s</string>
+    <string name="plugins_remove">Odstranit doplněk</string>
+    <string name="plugins_remove_note">Odstranit tento doplněk z projektu? Změny scény zůstanou a žádný příkaz se nespustí.</string>
+    <string name="plugins_store_error">Nastavení doplňku se nepodařilo uložit. Předchozí nastavení zůstala zachována.</string>
+    <string name="plugins_store_corrupt">Úložiště doplňků se nepodařilo ověřit. Zůstalo zachováno a žádný doplněk se nespustí.</string>
+    <string name="plugins_working">Pracuji…</string>
+    <string name="plugins_empty">Pro tento projekt nejsou nainstalovány doplňky.</string>
+    <string name="plugins_capability_warning">Spustit lze pouze uvedené operace scény. Bez spustitelného kódu, externích souborů, sítě, API klíčů, nativních knihoven nebo systémových příkazů. Každý příkaz se spouští ručně.</string>
+    <string name="plugins_selected_scope">Změní aktuálně vybranou entitu scény.</string>
+    <string name="plugins_root_scope">Vytvoří jednu kořenovou entitu scény.</string>
+    <string name="plugins_manifest_invalid">Neplatný nebo nepodporovaný manifest doplňku.</string>
+    <string name="plugins_import_error">Import doplňku selhal. Vyberte platný manifest JSON UTF-8 o velikosti nejvýše 32 KiB.</string>
+    <string name="plugins_already_installed">Tento přesný doplněk je již nainstalován.</string>
+    <string name="plugins_limit">Tento projekt dosáhl limitu nainstalovaných doplňků.</string>
+    <string name="plugins_trust_note">Důvěřovat pouze tomuto přesnému manifestu? Doplněk zůstane vypnutý, dokud ho nezapnete. Nyní se nespustí žádný příkaz.</string>
+    <string name="plugins_replace_note">Toto nahradí jinou verzi se stejným ID doplňku. Zkontrolujte a potvrďte přesný nový obsah. Nová verze je nejprve vypnutá.</string>
+    <string name="plugins_trust_title">Zkontrolovat a potvrdit doplněk</string>
+    <string name="plugins_trust_install">Potvrdit přesný manifest a nainstalovat</string>
+    <string name="plugins_confirm_run">Potvrdit příkaz doplňku</string>
+    <string name="plugins_execute">Vykonat příkaz</string>
+    <string name="plugins_execute_error">Příkaz doplňku selhal.</string>
+    <string name="plugins_busy">Editor pracuje. Zkuste to znovu po dokončení aktuální úlohy.</string>
+</resources>

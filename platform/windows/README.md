@@ -53,3 +53,6 @@ redistributed; the host uses installed Segoe UI or an explicit user-provided fon
 
 ## Local AI control
 Open the optional Local AI / MCP panel to enable the [live local workspace bridge](../../agent/live/README.md). Default disabled; the editor user chooses permission mode. Build artifacts include the live MCP proxy separately from the isolated CLI.
+
+## Redesigned workspace
+Home / Projects is the startup page, with real saved project scanning, new project creation, save/load, recent project reopening and thumbnail. Scene, Assets, Plugins, AI/MCP and Settings are actual controls. The optional WGL offscreen preview tries OpenGL on a real hidden Win32 drawable and reads rendered pixels into the existing native UI compositor; when driver capabilities are unavailable, it shows the CPU fallback reason. The actual driver name is displayed, never a fabricated GPU identity. The Win32 fallback remains available and Ultra CPU SSAA remains explicit.

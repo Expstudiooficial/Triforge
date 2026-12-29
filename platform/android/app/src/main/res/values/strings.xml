@@ -2,11 +2,12 @@
     <string name="app_name">TriForge</string>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#62C6E9</item>
-        <item name="android:windowBackground">#151719</item>
-        <item name="android:statusBarColor">#17191B</item>
-        <item name="android:navigationBarColor">#17191B</item>
+        <item name="android:colorAccent">#66D5CB</item>
+        <item name="android:windowBackground">#0C0E11</item>
+        <item name="android:statusBarColor">#15191E</item>
+        <item name="android:navigationBarColor">#15191E</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
     <string name="editor_title">TriForge  /  Editor</string>
     <string name="mobile_workspace">Exp_studio · Mobile workspace</string>

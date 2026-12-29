@@ -1,0 +1,33 @@
+<resources>
+    <string name="ui_home">Home</string>
+    <string name="ui_editor">Editor</string>
+    <string name="ui_plugins">Plugins</string>
+    <string name="ui_settings">Settings</string>
+    <string name="ui_workspace">Your workspace</string>
+    <string name="ui_current_project">CURRENT PROJECT</string>
+    <string name="ui_working_project">Working scene</string>
+    <string name="ui_continue">Continue editing</string>
+    <string name="ui_projects">All projects</string>
+    <string name="ui_projects_unavailable">Project manager is not installed in this build. You can still open or export scene files.</string>
+    <string name="ui_new_template">New template</string>
+    <string name="ui_ai_summary">Connect your own provider API key to use model discovery, text and trusted scoped editor tools.</string>
+    <string name="ui_draft">Draft</string>
+    <string name="ui_balanced">Balanced</string>
+    <string name="ui_high">High</string>
+    <string name="ui_ultra">Ultra</string>
+    <string name="ui_render_pending">Preview starts when you enter the editor.</string>
+    <string name="ui_add_entity">+ Add</string>
+    <string name="ui_plugins_unavailable">The plugin manager is not installed in this build.</string>
+    <string name="ui_plugins_ready">Manage project-scoped plugin packages and their permissions.</string>
+    <string name="ui_manage_plugins">Manage plugins</string>
+    <string name="ui_render_settings">Rendering quality</string>
+    <string name="ui_render_help">Change quality in the editor viewport. Draft and Balanced are lower-cost preview modes; Ultra is the highest available quality and can be slower on some devices.</string>
+    <string name="ui_entity_count">%1$d entities</string>
+    <string name="ui_frame_stats">%1$d entities · %2$.1f ms%3$s</string>
+    <string name="ui_inspector_help">Select an entity in Scene or tap the viewport.</string>
+    <string name="ui_expand">Expand</string>
+    <string name="ui_restore_split">Split</string>
+    <string name="ui_expand_viewport">Expand viewport</string>
+    <string name="ui_expand_panels">Expand editor panels</string>
+    <string name="ui_interactive_frame">Interactive · %1$s</string>
+</resources>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="TriForge">
+  <rect x="2" y="2" width="104" height="104" rx="25" fill="#101820" stroke="#283747" stroke-width="2"/>
+  <path d="M23 67L47 24H59L35 67L42 79H29Z" fill="#62C6E9"/>
+  <path d="M61 24L85 67L79 79H66L73 67L49 24Z" fill="#5577E8"/>
+  <path d="M38 61H70L64 73H44Z" fill="#E6F3FA"/>
+  <path d="M45 79H63L54 88Z" fill="#62C6E9"/>
+</svg>

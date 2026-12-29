@@ -1,0 +1,5 @@
+<resources>
+    <string name="ui_no_project">Nie je vybraný projekt</string>
+    <string name="ui_project_failed">Operácia projektu zlyhala. Existujúce súbory ostali zachované.</string>
+    <string name="ui_project_recovery_warning">Niektoré údaje projektu sa nepodarilo otvoriť; pôvodné súbory ostali zachované.</string>
+</resources>

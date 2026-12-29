@@ -32,8 +32,8 @@ cmake --build build --target triforge_editor_native --parallel 2
 
 ### Windows and Android
 
-- Windows: a real Win32/GDI editor target, built with the normal CMake command. The executable is `build/platform/windows/Release/triforge_editor_windows.exe` with Visual Studio generators. See [Windows host](platform/windows/README.md).
-- Android: SDK/NDK native editor, built with `gradle --no-daemon -p platform/android :app:assembleDebug`; see [Android setup and device checks](platform/android/README.md).
+- Windows: redesigned rounded desktop workspace with a real Projects home, Scene/Assets/Plugins/AI/Settings controls and native Win32 editor. The optional WGL FBO viewport tries the actual available OpenGL driver, with an explicit CPU fallback. The executable is `build/platform/windows/Release/triforge_editor_windows.exe` with Visual Studio generators. See [Windows host](platform/windows/README.md).
+- Android: rounded mobile-first Home/Editor/Plugins/Settings navigation, persistent project library, declarative project plugins, coalesced gestures and an EGL/OpenGL ES 3 renderer with explicit CPU fallback. Built with `gradle --no-daemon -p platform/android :app:assembleDebug`; see [Android setup and device checks](platform/android/README.md).
 - [GitHub Actions](../../actions) runs Linux/Windows build and test jobs and builds a debug Android APK. Check the actual run result before using artifacts. CI builds are not production installers; Android CI debug signing does not guarantee upgrade compatibility across runners.
 
 Hardware GPU, graphics parity, actual smartphone performance, native-window behavior and signed installation upgrades require device testing. No signed production installers or automatic updater feed yet.
@@ -61,3 +61,7 @@ Native GPU rendering on Windows and mobile, improved Ultra rendering performance
 ## License
 
 MIT, see [LICENSE](LICENSE). Dear ImGui uses its own [MIT license](third_party/imgui-1.91.9b/LICENSE.txt); embedded third-party notices are retained in the source files. TriForge is developed under Exp_studio with AI-assisted contributions.
+
+## UI and render revision
+
+The mobile editor opens to Home without rendering a framebuffer. Drag/pinch work coalesces to a single outstanding native render; the selected quality is restored for the final frame. Android uses actual EGL/GLES shader rendering when the current driver supports it. A Linux Mesa software GLES test on Neon Studio (16 entities, 640×480) passed 22 mobile integration checks with median warm render/readback about 9.5 ms; it is not a physical phone GPU benchmark. Android debug software fallback uses optimized native code. Windows includes an opt-in WGL viewport path (default attempted in the regular editor; honest fallback when unavailable), pending native driver testing. Both apps keep their existing application data and project files; mobile legacy working scenes are copied into the named-project library, not deleted.

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pm_title">Projects</string>
+    <string name="pm_close">Close</string>
+    <string name="pm_create">New project</string>
+    <string name="pm_empty">No projects yet. Create a project to start editing.</string>
+    <string name="pm_warning">%1$d unreadable project(s) were preserved.</string>
+    <string name="pm_archived">Archived</string>
+    <string name="pm_current">Current</string>
+    <string name="pm_restore">Restore</string>
+    <string name="pm_cancel">Cancel</string>
+    <string name="pm_open">Open editor</string>
+    <string name="pm_rename">Rename project</string>
+    <string name="pm_duplicate">Duplicate project</string>
+    <string name="pm_archive">Archive project</string>
+    <string name="pm_archive_explanation">The project will be moved out of the active list, but its files stay on this device. Restore it from Projects anytime.</string>
+    <string name="pm_copy_name">%1$s copy</string>
+    <string name="pm_name">Project name</string>
+    <string name="pm_continue">Continue</string>
+    <string name="pm_invalid_name">Use 1–80 characters without path separators or control characters.</string>
+</resources>
+

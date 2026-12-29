@@ -42,6 +42,11 @@ class CandidateTests(unittest.TestCase):
             with self.assertRaises(ValueError): validate_badging(text,'0.9.1',15)
         for tree in (TREE.replace('0x0\n','0xffffffff\n'), TREE+'    A: android:testOnly(0x01010272)=(type 0x12)0xffffffff\n', TREE.replace('0x0\n','unknown\n'), 'unrecognized'):
             with self.assertRaises(ValueError): validate_manifest_tree(tree)
+    def test_current_xmltree_namespace_uri(self):
+        uri= TREE.replace('android:','http://schemas.android.com/apk/res/android:').replace('(type 0x12)0x0','false')
+        validate_manifest_tree(uri)
+        with self.assertRaises(ValueError):validate_manifest_tree(uri.replace('false','true'))
+        with self.assertRaises(ValueError):validate_manifest_tree(uri+'    A: http://schemas.android.com/apk/res/android:testOnly(0x01010272)=true\n')
     def test_version_gate_before_tools(self):
         for code,prev,old in ((15,15,'0.9.0'),(15,14,'0.9.1'),(15,14,None),(15,0,'0.9.0')):
             with self.assertRaises(ValueError):verify(self.apk,'apksigner','aapt2',CERT,'0.9.1',code,prev,old,runner=self.fake)

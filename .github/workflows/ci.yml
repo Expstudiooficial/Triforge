@@ -114,6 +114,11 @@ jobs:
         run: |
           python3 -m unittest discover -s platform/android-smoke -p 'test_*.py'
           python3 -m unittest discover -s platform/android/release-tools -p 'test_*.py'
+          java_src=platform/android/app/src/main/java/com/expstudio/triforge
+          mkdir -p build-mobile-host-tests
+          javac -d build-mobile-host-tests "$java_src/ProjectManager.java" "$java_src/ProjectSessionController.java" "$java_src/GestureQueue.java" platform/android/tests/ProjectManagerTests.java platform/android/tests/GestureQueueTest.java
+          java -cp build-mobile-host-tests com.expstudio.triforge.ProjectManagerTests
+          java -cp build-mobile-host-tests com.expstudio.triforge.GestureQueueTest
       - name: Verify real debug APK is rejected by release gate
         run: |
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"

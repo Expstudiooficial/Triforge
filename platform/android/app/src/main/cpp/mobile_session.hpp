@@ -7,6 +7,7 @@
 #include "triforge/editor_document.hpp"
 #include "triforge/software_viewport.hpp"
 #include "triforge/project_files.hpp"
+#include "engine/GlRenderer.h"
 
 namespace triforge::mobile {
 namespace ed = triforge::editor;
@@ -18,9 +19,10 @@ public:
     const ed::Document& document() const { return document_; }
     // Trusted native owner-worker only; never exposed as a direct provider tool.
     ed::Document& agentDocument() { return document_; }
-    const ed::PreviewFrame& frame() const { return activeUltra_?ultraFrame_:viewport_.frame(); }
+    const ed::PreviewFrame& frame() const { return activeGles_?glesFrame_:(activeUltra_?ultraFrame_:viewport_.frame()); }
     std::uint64_t frameRevision() const { return displayRevision_; }
-    int renderScale() const { return activeUltra_?ultraScale_:1; }
+    int renderScale() const { return activeGles_?glesScale_:(activeUltra_?ultraScale_:1); }
+    const std::string& renderBackend() const { return renderBackend_; }
     const std::string& status() const { return status_; }
     bool canAutosave() const { return !saveBlocked_; }
     bool select(ed::EntityId id);
@@ -44,6 +46,20 @@ private:
     bool reject(std::string message);
     bool replace(ed::Document candidate, std::string_view message);
     bool quarantineInvalid();
+    bool refreshGles(int width,int height,unsigned quality);
+    // Worker-owned, runtime EGL pbuffer; reused scene/meshes and context.
+    engine::HeadlessWindow glesWindow_{engine::WindowDesc{"TriForge offscreen",1,1}};
+    engine::GlRenderer glesRenderer_;
+    ed::PreviewFrame glesFrame_;
+    std::shared_ptr<engine::SceneLoadResult> glesScene_;
+    engine::Entity glesTransient_=engine::kInvalidEntity;
+    std::string glesLastScene_;
+    ed::OrbitCamera glesLastCamera_;
+    unsigned glesQuality_=99;
+    int glesScale_=1;
+    bool activeGles_=false,glesFailed_=false;
+    std::string glesError_,glesBackend_;
+    std::string renderBackend_="CPU rasterizer";
     ed::Document document_;
     ed::SoftwareViewport viewport_;
     ed::OrbitCamera camera_;

@@ -1,0 +1,94 @@
+{
+  "format": "triforge-mobile-plugin",
+  "version": 1,
+  "id": "expstudio.neon-tools",
+  "name": "Neon Tools",
+  "release": "1.0.0",
+  "description": "Three editor commands for a neon scene.",
+  "commands": [
+    {
+      "id": "create-neon-cube",
+      "name": "Create neon cube",
+      "description": "Create a glowing cyan cube at origin height.",
+      "action": "spawn_primitive",
+      "args": {
+        "kind": "cube",
+        "name": "Neon cube",
+        "position": [
+          0,
+          1.5,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "material": {
+          "albedo": [
+            0.05,
+            0.2,
+            0.3
+          ],
+          "roughness": 0.3,
+          "metallic": 0.2,
+          "emissive": [
+            0.02,
+            0.6,
+            1
+          ],
+          "emissiveIntensity": 5
+        }
+      }
+    },
+    {
+      "id": "gold",
+      "name": "Apply gold",
+      "description": "Apply a gold surface to the selected entity.",
+      "action": "apply_material",
+      "args": {
+        "albedo": [
+          1,
+          0.65,
+          0.2
+        ],
+        "roughness": 0.22,
+        "metallic": 1,
+        "emissive": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1
+      }
+    },
+    {
+      "id": "raise",
+      "name": "Raise object",
+      "description": "Move selection up 1 m.",
+      "action": "transform_delta",
+      "args": {
+        "translation": [
+          0,
+          1,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scaleFactor": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -12,20 +12,40 @@
 #include <cstring>
 #include <vector>
 
-// OpenGL via GLX, dlopened libGL, locally declared ABI (no GL headers).
+// OpenGL via GLX or an offscreen EGL/OpenGL ES 3 context. Locally declared ABI.
 // See GlRenderer.h for the honesty contract (renderer string verbatim).
 
 #if defined(ENGINE_HAS_X11) && !defined(_WIN32)
 #define TRIFORGE_GLX 1
 #include <X11/Xlib.h>
-#include <dlfcn.h>
 #else
 #define TRIFORGE_GLX 0
 #endif
+#if !TRIFORGE_GLX && !defined(_WIN32) && (defined(__ANDROID__) || defined(TRIFORGE_EGL_PREVIEW))
+#define TRIFORGE_GLES 1
+#else
+#define TRIFORGE_GLES 0
+#endif
+#if defined(_WIN32)
+#define TRIFORGE_WGL 1
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#define TRIFORGE_WGL 0
+#endif
+#if TRIFORGE_GLX || TRIFORGE_GLES
+#include <dlfcn.h>
+#endif
+#define TRIFORGE_DESKTOP_GL (TRIFORGE_GLX || TRIFORGE_WGL)
 
 namespace engine {
 
-#if !TRIFORGE_GLX
+#if !TRIFORGE_GLX && !TRIFORGE_GLES && !TRIFORGE_WGL
 struct GlRenderer::Impl {};
 GlRenderer::GlRenderer() = default;
 GlRenderer::~GlRenderer() = default;
@@ -77,9 +97,23 @@ using GLsizei = std::int32_t;
 using GLfloat = float;
 using GLboolean = unsigned char;
 using GLbitfield = std::uint32_t;
+#if TRIFORGE_GLX
 using GLXContext = void*;
 using GLXFBConfig = void*;
 using GLXDrawable = unsigned long;
+#elif TRIFORGE_GLES
+using EglDisplay = void*;
+using EglContext = void*;
+using EglSurface = void*;
+using EglConfig = void*;
+using EglInt = std::int32_t;
+using EglBoolean = unsigned int;
+constexpr EglInt kEglNone=0x3038,kEglSurfaceType=0x3033,kEglPbufferBit=1,
+    kEglRenderableType=0x3040,kEglEs3Bit=0x40,kEglRedSize=0x3024,kEglGreenSize=0x3023,
+    kEglBlueSize=0x3022,kEglAlphaSize=0x3021,kEglWidth=0x3057,kEglHeight=0x3056,
+    kEglContextClientVersion=0x3098;
+constexpr unsigned kEglOpenGlesApi=0x30A0;
+#endif
 
 constexpr GLenum kGlFalse = 0;
 constexpr GLenum kGlNone = 0;
@@ -144,20 +178,38 @@ constexpr GLenum kGlOneMinusSrcAlpha = 0x0303;
 constexpr GLenum kGlProgramPointSize = 0x8642;
 constexpr GLenum kGlDynamicDraw = 0x88E8;
 
+#if TRIFORGE_GLX
 constexpr int kGlxRgbaType = 0x8014;
 constexpr int kGlxContextMajorVersionArb = 0x2091;
 constexpr int kGlxContextMinorVersionArb = 0x2092;
 constexpr int kGlxContextProfileMaskArb = 0x9126;
 constexpr int kGlxContextCoreProfileBitArb = 0x00000001;
+#endif
 
 struct GlApi {
     void* lib = nullptr;
+#if TRIFORGE_GLX
     GLXContext (*glXCreateContextAttribsARB)(Display*, GLXFBConfig, GLXContext, int,
                                              const int*) = nullptr;
     GLXContext (*glXCreateNewContext)(Display*, GLXFBConfig, int, GLXContext, int) = nullptr;
     int (*glXMakeCurrent)(Display*, GLXDrawable, GLXContext) = nullptr;
     void (*glXDestroyContext)(Display*, GLXContext) = nullptr;
     void (*glXSwapBuffers)(Display*, GLXDrawable) = nullptr;
+#elif TRIFORGE_GLES
+    void* eglLib=nullptr;
+    EglDisplay (*eglGetDisplay)(void*)=nullptr;
+    EglBoolean (*eglInitialize)(EglDisplay,EglInt*,EglInt*)=nullptr;
+    EglBoolean (*eglBindAPI)(unsigned)=nullptr;
+    EglBoolean (*eglChooseConfig)(EglDisplay,const EglInt*,EglConfig*,EglInt,EglInt*)=nullptr;
+    EglSurface (*eglCreatePbufferSurface)(EglDisplay,EglConfig,const EglInt*)=nullptr;
+    EglContext (*eglCreateContext)(EglDisplay,EglConfig,EglContext,const EglInt*)=nullptr;
+    EglBoolean (*eglMakeCurrent)(EglDisplay,EglSurface,EglSurface,EglContext)=nullptr;
+    EglBoolean (*eglDestroyContext)(EglDisplay,EglContext)=nullptr;
+    EglBoolean (*eglDestroySurface)(EglDisplay,EglSurface)=nullptr;
+    EglBoolean (*eglTerminate)(EglDisplay)=nullptr;
+    EglInt (*eglGetError)()=nullptr;
+    void* (*eglGetProcAddress)(const char*)=nullptr;
+#endif
     void (*glViewport)(GLint, GLint, GLsizei, GLsizei) = nullptr;
     void (*glClearColor)(GLfloat, GLfloat, GLfloat, GLfloat) = nullptr;
     void (*glClear)(GLbitfield) = nullptr;
@@ -168,7 +220,11 @@ struct GlApi {
     void (*glFrontFace)(GLenum) = nullptr;
     void (*glDrawElements)(GLenum, GLsizei, GLenum, const void*) = nullptr;
     void (*glDrawArrays)(GLenum, GLint, GLsizei) = nullptr;
+#if TRIFORGE_DESKTOP_GL
     void (*glDrawBuffer)(GLenum) = nullptr;
+#else
+    void (*glDrawBuffers)(GLsizei,const GLenum*)=nullptr;
+#endif
     void (*glReadBuffer)(GLenum) = nullptr;
     void (*glReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*) = nullptr;
     void (*glPixelStorei)(GLenum, GLint) = nullptr;
@@ -240,23 +296,67 @@ struct GlApi {
     void (*glDeleteRenderbuffers)(GLsizei, const GLuint*) = nullptr;
     GLenum (*glCheckFramebufferStatus)(GLenum) = nullptr;
 
-    ~GlApi() { if (lib) dlclose(lib); }
+    ~GlApi() {
+#if !TRIFORGE_WGL
+        if (lib) dlclose(lib);
+#endif
+#if TRIFORGE_GLES
+        if (eglLib) dlclose(eglLib);
+#endif
+    }
 
+    void* resolve(const char* name) {
+#if TRIFORGE_WGL
+        auto proc=wglGetProcAddress(name);
+        auto value=reinterpret_cast<std::uintptr_t>(proc);
+        if(proc&&value>3&&value!=static_cast<std::uintptr_t>(-1))return reinterpret_cast<void*>(proc);
+        return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(lib),name));
+#else
+        void* ptr=dlsym(lib,name);
+#if TRIFORGE_GLES
+        if(!ptr)ptr=eglGetProcAddress(name);
+#endif
+        return ptr;
+#endif
+    }
     bool load(std::string& error) {
+#if TRIFORGE_GLX
         lib = dlopen("libGL.so.1", RTLD_NOW | RTLD_LOCAL);
         if (!lib) lib = dlopen("libGL.so", RTLD_NOW | RTLD_LOCAL);
-        if (!lib) {
-            error = "libGL.so.1 not found; OpenGL unavailable on this system";
-            return false;
-        }
+        if (!lib) {error="libGL not found";return false;}
+#elif TRIFORGE_WGL
+        lib=GetModuleHandleW(L"opengl32.dll");
+        if(!lib){error="System opengl32.dll unavailable";return false;}
+#else
+        eglLib=dlopen("libEGL.so",RTLD_NOW|RTLD_LOCAL);
+        if(!eglLib)eglLib=dlopen("libEGL.so.1",RTLD_NOW|RTLD_LOCAL);
+        lib=dlopen("libGLESv3.so",RTLD_NOW|RTLD_LOCAL);
+        if(!lib)lib=dlopen("libGLESv2.so",RTLD_NOW|RTLD_LOCAL);
+        if(!lib)lib=dlopen("libGLESv2.so.2",RTLD_NOW|RTLD_LOCAL);
+        if(!lib||!eglLib){error="EGL/OpenGL ES runtime libraries unavailable";return false;}
+        bool eglOk=true;
+        auto eglSym=[&](const char* name,auto& fn){
+            fn=reinterpret_cast<std::remove_reference_t<decltype(fn)>>(dlsym(eglLib,name));
+            if(!fn){if(eglOk)error=std::string("EGL missing symbol ")+name;eglOk=false;}
+        };
+#define TF_EGL_SYM(name) eglSym(#name,name)
+        TF_EGL_SYM(eglGetDisplay); TF_EGL_SYM(eglInitialize); TF_EGL_SYM(eglBindAPI);
+        TF_EGL_SYM(eglChooseConfig); TF_EGL_SYM(eglCreatePbufferSurface); TF_EGL_SYM(eglCreateContext);
+        TF_EGL_SYM(eglMakeCurrent); TF_EGL_SYM(eglDestroyContext); TF_EGL_SYM(eglDestroySurface);
+        TF_EGL_SYM(eglTerminate); TF_EGL_SYM(eglGetError); TF_EGL_SYM(eglGetProcAddress);
+#undef TF_EGL_SYM
+        if(!eglOk)return false;
+#endif
         bool ok = true;
         auto sym = [&](const char* name, auto& fn) {
-            fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(dlsym(lib, name));
+            void* ptr=resolve(name);
+            fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(ptr);
             if (!fn) {
-                if (ok) error = std::string("libGL missing symbol ") + name;
+                if (ok) error = std::string("GL missing symbol ") + name;
                 ok = false;
             }
         };
+#if TRIFORGE_GLX
         glXCreateContextAttribsARB =
             reinterpret_cast<decltype(glXCreateContextAttribsARB)>(
                 dlsym(lib, "glXCreateContextAttribsARB"));
@@ -264,6 +364,7 @@ struct GlApi {
         sym("glXMakeCurrent", glXMakeCurrent);
         sym("glXDestroyContext", glXDestroyContext);
         sym("glXSwapBuffers", glXSwapBuffers);
+#endif
         sym("glViewport", glViewport);
         sym("glClearColor", glClearColor);
         sym("glClear", glClear);
@@ -274,7 +375,11 @@ struct GlApi {
         sym("glFrontFace", glFrontFace);
         sym("glDrawElements", glDrawElements);
         sym("glDrawArrays", glDrawArrays);
+#if TRIFORGE_DESKTOP_GL
         sym("glDrawBuffer", glDrawBuffer);
+#else
+        sym("glDrawBuffers", glDrawBuffers);
+#endif
         sym("glReadBuffer", glReadBuffer);
         sym("glReadPixels", glReadPixels);
         sym("glPixelStorei", glPixelStorei);
@@ -295,12 +400,12 @@ struct GlApi {
         sym("glEnableVertexAttribArray", glEnableVertexAttribArray);
         glDrawElementsInstanced =
             reinterpret_cast<decltype(glDrawElementsInstanced)>(
-                dlsym(lib, "glDrawElementsInstanced"));
+                resolve("glDrawElementsInstanced"));
         glVertexAttribDivisor = reinterpret_cast<decltype(glVertexAttribDivisor)>(
-            dlsym(lib, "glVertexAttribDivisor"));
+            resolve("glVertexAttribDivisor"));
         glDisableVertexAttribArray =
             reinterpret_cast<decltype(glDisableVertexAttribArray)>(
-                dlsym(lib, "glDisableVertexAttribArray"));
+                resolve("glDisableVertexAttribArray"));
         sym("glCreateShader", glCreateShader);
         sym("glShaderSource", glShaderSource);
         sym("glCompileShader", glCompileShader);
@@ -463,6 +568,7 @@ void main() {
 
 // Fullscreen textured quad for presentImage (CPU Image blit). The image
 // uploads top row first, so v=0 is the top row: uv.y flips vs NDC.
+#if TRIFORGE_DESKTOP_GL
 const char* kImageVertex = R"GLSL(
 #version 330 core
 out vec2 vUv;
@@ -482,6 +588,7 @@ uniform sampler2D uImage;
 void main() { fragColor = texture(uImage, vUv); }
 )GLSL";
 
+#endif
 const char* kDepthVertex = R"GLSL(
 #version 330 core
 layout(location = 0) in vec3 aPos;
@@ -806,6 +913,14 @@ void main() {
 )GLSL";
 
 GLuint compileShader(GlApi& gl, GLenum type, const char* source, std::string& error) {
+#if TRIFORGE_GLES
+    std::string esSource(source);
+    const auto version=esSource.find("#version 330 core");
+    if(version==std::string::npos){error="Missing shader version";return 0;}
+    esSource.replace(version,std::strlen("#version 330 core"),
+        "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;");
+    source=esSource.c_str();
+#endif
     GLuint shader = gl.glCreateShader(type);
     gl.glShaderSource(shader, 1, &source, nullptr);
     gl.glCompileShader(shader);
@@ -867,10 +982,39 @@ double elapsedMs(std::chrono::steady_clock::time_point start) {
 
 struct GlRenderer::Impl {
     GlApi gl;
+#if TRIFORGE_GLX
     Display* display = nullptr;
     GLXDrawable drawable = 0;
     GLXFBConfig config = nullptr;
     GLXContext context = nullptr;
+#elif TRIFORGE_WGL
+    HWND drawable=nullptr;
+    HDC dc=nullptr;
+    HGLRC context=nullptr;
+#else
+    EglDisplay display=nullptr;
+    EglSurface surface=nullptr;
+    EglContext context=nullptr;
+    EglConfig config=nullptr;
+    bool initialized=false;
+#endif
+    bool glReady=false;
+    bool makeCurrent() {
+#if TRIFORGE_GLX
+        return gl.glXMakeCurrent(display,drawable,context)!=0;
+#elif TRIFORGE_WGL
+        return dc&&context&&wglMakeCurrent(dc,context)!=FALSE;
+#else
+        return gl.eglMakeCurrent(display,surface,surface,context)!=0;
+#endif
+    }
+    void swapBuffers() {
+#if TRIFORGE_GLX
+        gl.glXSwapBuffers(display,drawable);
+#elif TRIFORGE_WGL
+        SwapBuffers(dc);
+#endif
+    }
     GLuint skyProgram = 0;
     GLuint meshProgram = 0;
     GLuint depthProgram = 0;
@@ -973,8 +1117,7 @@ struct GlRenderer::Impl {
               const RenderSettings& settings, GLuint targetFbo,
               RenderStats& stats, std::string& error);
     ~Impl() {
-        if (display && context && gl.glXMakeCurrent) {
-            gl.glXMakeCurrent(display, drawable, context);
+        if (glReady && context && makeCurrent()) {
             auto delTex = [&](GLuint t) { if (t) gl.glDeleteTextures(1, &t); };
             auto delFbo = [&](GLuint f) { if (f) gl.glDeleteFramebuffers(1, &f); };
             delTex(shadowTex); delTex(fboTex); delTex(uploadTex);
@@ -998,9 +1141,22 @@ struct GlRenderer::Impl {
             if (particleVao) gl.glDeleteVertexArrays(1, &particleVao);
             if (instanceVbo) gl.glDeleteBuffers(1, &instanceVbo);
             if (imageVao) gl.glDeleteVertexArrays(1, &imageVao);
-            gl.glXMakeCurrent(display, 0, nullptr);
-            gl.glXDestroyContext(display, context);
         }
+#if TRIFORGE_GLX
+        if(display&&context){gl.glXMakeCurrent(display,0,nullptr);gl.glXDestroyContext(display,context);}
+#elif TRIFORGE_WGL
+        if(context){if(wglGetCurrentContext()==context)wglMakeCurrent(nullptr,nullptr);wglDeleteContext(context);}
+        if(dc&&drawable)ReleaseDC(drawable,dc);
+#else
+        if(display&&initialized) {
+            gl.eglMakeCurrent(display,nullptr,nullptr,nullptr);
+            if(context)gl.eglDestroyContext(display,context);
+            if(surface)gl.eglDestroySurface(display,surface);
+            // The default EGLDisplay is process-wide and may be shared
+            // with other editor instances or Android Java UI. Dispose our
+            // context/surface, not the global display.
+        }
+#endif
     }
 };
 GlRenderer::GlRenderer() = default;
@@ -1013,6 +1169,7 @@ GlRenderer::~GlRenderer() = default;
 GlRenderer::Impl* GlRenderer::Impl::ensure(std::unique_ptr<Impl>& implSlot,
                                            IWindow& window, std::string& error,
                                            GlRenderResult* result) {
+#if TRIFORGE_GLX
     Display* display = static_cast<Display*>(window.nativeDisplay());
     auto drawable = static_cast<GLXDrawable>(
         reinterpret_cast<std::uintptr_t>(window.nativeHandle()));
@@ -1057,6 +1214,95 @@ GlRenderer::Impl* GlRenderer::Impl::ensure(std::unique_ptr<Impl>& implSlot,
             error = "glXMakeCurrent failed";
             return nullptr;
         }
+#elif TRIFORGE_WGL
+    auto drawable = static_cast<HWND>(window.nativeHandle());
+    if (window.backend() != WindowBackend::Win32 || !drawable || !IsWindow(drawable)) {
+        error = "WGL renderer needs a real Win32 window";
+        return nullptr;
+    }
+    if (implSlot && implSlot->drawable != drawable) implSlot.reset();
+    if (!implSlot) {
+        auto impl = std::make_unique<Impl>();
+        impl->drawable = drawable;
+        impl->dc = GetDC(drawable);
+        if (!impl->dc) { error = "WGL could not obtain a window DC"; return nullptr; }
+        PIXELFORMATDESCRIPTOR request{};
+        request.nSize = sizeof(request);
+        request.nVersion = 1;
+        request.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+        request.iPixelType = PFD_TYPE_RGBA;
+        request.cColorBits = 32;
+        request.cAlphaBits = 8;
+        request.cDepthBits = 24;
+        request.cStencilBits = 8;
+        request.iLayerType = PFD_MAIN_PLANE;
+        int format = GetPixelFormat(impl->dc);
+        if (!format) {
+            format = ChoosePixelFormat(impl->dc, &request);
+            if (!format || !SetPixelFormat(impl->dc, format, &request)) {
+                error = "WGL no compatible double-buffered pixel format"; return nullptr;
+            }
+        }
+        PIXELFORMATDESCRIPTOR actual{};
+        if (!DescribePixelFormat(impl->dc, format, sizeof(actual), &actual) ||
+            (actual.dwFlags & request.dwFlags) != request.dwFlags || actual.iPixelType != PFD_TYPE_RGBA) {
+            error = "Win32 window pixel format does not support OpenGL"; return nullptr;
+        }
+        // Bootstrap legacy WGL, then prefer a core 3.3 context. Drivers
+        // without modern GLSL/entry points will fail honestly at load/compile.
+        impl->context = wglCreateContext(impl->dc);
+        if (!impl->context || !impl->makeCurrent()) {
+            error = "Could not create or activate WGL context"; return nullptr;
+        }
+        using CreateContextAttribs = HGLRC (WINAPI*)(HDC, HGLRC, const int*);
+        const auto entry = wglGetProcAddress("wglCreateContextAttribsARB");
+        const auto entryValue = reinterpret_cast<std::uintptr_t>(entry);
+        if (entry && entryValue > 3 && entryValue != static_cast<std::uintptr_t>(-1)) {
+            const auto create = reinterpret_cast<CreateContextAttribs>(entry);
+            const int attributes[] = {0x2091, 3, 0x2092, 3, 0x9126, 1, 0};
+            if (auto modern = create(impl->dc, nullptr, attributes)) {
+                if (wglMakeCurrent(impl->dc, modern)) {
+                    wglDeleteContext(impl->context);
+                    impl->context = modern;
+                } else {
+                    wglDeleteContext(modern);
+                    if (!impl->makeCurrent()) { error = "WGL context activation failed"; return nullptr; }
+                }
+            }
+        }
+        GlApi& gl = impl->gl;
+        if (!gl.load(error)) return nullptr;
+#else
+    if(window.backend()!=WindowBackend::Headless){
+        error="EGL preview uses an offscreen headless window, not a native presenter";return nullptr;
+    }
+    if(!implSlot) {
+        auto impl=std::make_unique<Impl>();
+        if(!impl->gl.load(error))return nullptr;
+        GlApi& gl=impl->gl;
+        impl->display=gl.eglGetDisplay(nullptr);
+        EglInt major=0,minor=0;
+        auto fail=[&](const char* what){
+            char details[96];std::snprintf(details,sizeof(details),"%s (EGL 0x%04x)",what,
+                                          static_cast<unsigned>(gl.eglGetError()));error=details;
+        };
+        if(!impl->display||!gl.eglInitialize(impl->display,&major,&minor)){fail("EGL initialization failed");return nullptr;}
+        impl->initialized=true;
+        if(!gl.eglBindAPI(kEglOpenGlesApi)){fail("EGL ES API unavailable");return nullptr;}
+        const EglInt attribs[]={kEglSurfaceType,kEglPbufferBit,kEglRenderableType,kEglEs3Bit,
+            kEglRedSize,8,kEglGreenSize,8,kEglBlueSize,8,kEglAlphaSize,8,kEglNone};
+        EglInt count=0;
+        if(!gl.eglChooseConfig(impl->display,attribs,&impl->config,1,&count)||count<1){
+            fail("No EGL ES3 pbuffer configuration");return nullptr;
+        }
+        const EglInt surfaceAttrs[]={kEglWidth,1,kEglHeight,1,kEglNone};
+        impl->surface=gl.eglCreatePbufferSurface(impl->display,impl->config,surfaceAttrs);
+        if(!impl->surface){fail("EGL pbuffer creation failed");return nullptr;}
+        const EglInt contextAttrs[]={kEglContextClientVersion,3,kEglNone};
+        impl->context=gl.eglCreateContext(impl->display,impl->config,nullptr,contextAttrs);
+        if(!impl->context||!impl->makeCurrent()){fail("EGL ES3 context creation/current failed");return nullptr;}
+#endif
+        impl->glReady=true;
         impl->vendor = glString(gl, kGlVendor);
         impl->renderer = glString(gl, kGlRendererStr);
         impl->version = glString(gl, kGlVersion);
@@ -1071,8 +1317,8 @@ GlRenderer::Impl* GlRenderer::Impl::ensure(std::unique_ptr<Impl>& implSlot,
             linkProgram(gl, kParticleVertex, kParticleFragment, error);
         if (!impl->particleProgram) return nullptr;
         implSlot = std::move(impl);
-    } else if (!implSlot->gl.glXMakeCurrent(display, drawable, implSlot->context)) {
-        error = "glXMakeCurrent failed (cached context)";
+    } else if (!implSlot->makeCurrent()) {
+        error = "GL make-current failed (cached context)";
         implSlot.reset();
         return nullptr;
     }
@@ -1243,7 +1489,13 @@ bool GlRenderer::Impl::ensureShadow(int size, std::string& error) {
     gl.glGenTextures(1, &this->shadowTex);
     gl.glBindTexture(kGlTexture2D, this->shadowTex);
     gl.glTexImage2D(kGlTexture2D, 0, static_cast<GLint>(kGlDepthComponent24),
-                    size, size, 0, kGlDepthComponent, kGlFloat, nullptr);
+                    size, size, 0, kGlDepthComponent,
+#if TRIFORGE_GLES
+                    kGlUnsignedInt,
+#else
+                    kGlFloat,
+#endif
+                    nullptr);
     gl.glTexParameteri(kGlTexture2D, kGlTextureMinFilter, kGlNearest);
     gl.glTexParameteri(kGlTexture2D, kGlTextureMagFilter, kGlNearest);
     gl.glTexParameteri(kGlTexture2D, kGlTextureWrapS, kGlClampToEdge);
@@ -1252,7 +1504,11 @@ bool GlRenderer::Impl::ensureShadow(int size, std::string& error) {
     gl.glBindFramebuffer(kGlFramebuffer, this->shadowFbo);
     gl.glFramebufferTexture2D(kGlFramebuffer, kGlDepthAttachment, kGlTexture2D,
                               this->shadowTex, 0);
+#if TRIFORGE_DESKTOP_GL
     gl.glDrawBuffer(kGlNone);
+#else
+    const GLenum none=kGlNone;gl.glDrawBuffers(1,&none);
+#endif
     gl.glReadBuffer(kGlNone);
     bool complete =
         gl.glCheckFramebufferStatus(kGlFramebuffer) == kGlFramebufferComplete;
@@ -1821,14 +2077,18 @@ bool GlRenderer::Impl::draw(const Scene& scene, Entity cameraEntity, int width,
                 kGlFalse, vpCol);
             gl.glEnable(kGlBlend);
             gl.glBlendFunc(kGlSrcAlpha, kGlOneMinusSrcAlpha);
+#if TRIFORGE_DESKTOP_GL
             gl.glEnable(kGlProgramPointSize);
+#endif
             gl.glDepthMask(kGlFalse);
             gl.glDisable(kGlCullFace);
             GLsizei count = static_cast<GLsizei>(verts.size() / 8);
             gl.glDrawArrays(kGlPoints, 0, count);
             stats.particlesDrawn += static_cast<std::size_t>(count);
             gl.glDepthMask(1);
+#if TRIFORGE_DESKTOP_GL
             gl.glDisable(kGlProgramPointSize);
+#endif
             gl.glDisable(kGlBlend);
             gl.glEnable(kGlCullFace);
         }
@@ -1929,6 +2189,20 @@ GlRenderResult GlRenderer::render(IWindow& window, const Scene& scene,
                                   const RenderSettings& settings) const {
     auto start = std::chrono::steady_clock::now();
     GlRenderResult result;
+#if TRIFORGE_GLES
+    auto tex=renderToTexture(window,scene,cameraEntity,width,height,settings);
+    result.error=tex.error;result.renderer=tex.renderer;result.stats=tex.stats;
+    if(!tex.ok)return result;
+    std::vector<std::uint8_t> rgba;
+    if(!readTexturePixels(window,tex.textureId,width,height,rgba,&result.error))return result;
+    result.image=Image(width,height);
+    for(int y=0;y<height;++y)for(int x=0;x<width;++x){
+        const auto i=(static_cast<std::size_t>(height-1-y)*width+x)*4;
+        result.image.at(x,y)={rgba[i]/255.f,rgba[i+1]/255.f,rgba[i+2]/255.f};
+    }
+    result.vendor=impl_->vendor;result.version=impl_->version;result.glslVersion=impl_->glslVersion;
+    result.stats.milliseconds=elapsedMs(start);result.ok=true;return result;
+#else
     if (width <= 0 || height <= 0 || width > window.width() ||
         height > window.height()) {
         result.error = "render size must be positive and fit the window";
@@ -1959,10 +2233,11 @@ GlRenderResult GlRenderer::render(IWindow& window, const Scene& scene,
             result.image.at(x, y) = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
         }
     }
-    gl.glXSwapBuffers(impl->display, impl->drawable);
+    impl->swapBuffers();
     result.stats.milliseconds = elapsedMs(start);
     result.ok = true;
     return result;
+#endif
 }
 
 GlRenderResult GlRenderer::presentFrame(IWindow& window, const Scene& scene,
@@ -1970,6 +2245,10 @@ GlRenderResult GlRenderer::presentFrame(IWindow& window, const Scene& scene,
                                         const RenderSettings& settings) const {
     auto start = std::chrono::steady_clock::now();
     GlRenderResult result;
+#if TRIFORGE_GLES
+    (void)window;(void)scene;(void)cameraEntity;(void)settings;(void)start;
+    result.error="Offscreen EGL preview has no native swapchain";return result;
+#else
     Impl* impl = Impl::ensure(impl_, window, result.error, &result);
     if (!impl) return result;
     int width = window.width();
@@ -1983,7 +2262,7 @@ GlRenderResult GlRenderer::presentFrame(IWindow& window, const Scene& scene,
         result.stats.milliseconds = elapsedMs(start);
         return result;
     }
-    impl->gl.glXSwapBuffers(impl->display, impl->drawable);
+    impl->swapBuffers();
     if (!checkGlError(impl->gl, result.error)) {
         result.stats.milliseconds = elapsedMs(start);
         return result;
@@ -1991,21 +2270,29 @@ GlRenderResult GlRenderer::presentFrame(IWindow& window, const Scene& scene,
     result.stats.milliseconds = elapsedMs(start);
     result.ok = true;
     return result;
+#endif
 }
 
 bool GlRenderer::present(IWindow& window, std::string* error) const {
+#if TRIFORGE_GLES
+    (void)window;if(error)*error="Offscreen EGL preview has no native swapchain";return false;
+#else
     std::string localError;
     Impl* impl = Impl::ensure(impl_, window, localError, nullptr);
     if (!impl) {
         if (error) *error = localError;
         return false;
     }
-    impl->gl.glXSwapBuffers(impl->display, impl->drawable);
+    impl->swapBuffers();
     return true;
+#endif
 }
 
 bool GlRenderer::presentImage(IWindow& window, const Image& image,
                               std::string* error) const {
+#if TRIFORGE_GLES
+    (void)window;(void)image;if(error)*error="Offscreen EGL preview has no native swapchain";return false;
+#else
     std::string localError;
     auto fail = [&](const std::string& reason) {
         if (error) *error = reason;
@@ -2069,8 +2356,9 @@ bool GlRenderer::presentImage(IWindow& window, const Image& image,
     gl.glDrawArrays(kGlTriangles, 0, 3);
     gl.glBindVertexArray(0);
     if (!checkGlError(gl, localError)) return fail(localError);
-    gl.glXSwapBuffers(impl->display, impl->drawable);
+    impl->swapBuffers();
     return true;
+#endif
 }
 
 GlTextureResult GlRenderer::renderToTexture(IWindow& window, const Scene& scene,
@@ -2082,8 +2370,12 @@ GlTextureResult GlRenderer::renderToTexture(IWindow& window, const Scene& scene,
     result.width = width;
     result.height = height;
     result.flipY = true;
-    if (width <= 0 || height <= 0) {
-        result.error = "texture size must be positive";
+    if (width <= 0 || height <= 0
+#if TRIFORGE_GLES
+        || width>4096 || height>4096
+#endif
+       ) {
+        result.error = "texture size outside renderer limits";
         return result;
     }
     GlRenderResult identity;
@@ -2226,10 +2518,10 @@ GlCacheStats GlRenderer::cacheStats() const {
 }
 void GlRenderer::clearCache() const {
     if (!impl_ || !impl_->context) return;
-    if (impl_->gl.glXMakeCurrent(impl_->display, impl_->drawable, impl_->context))
+    if (impl_->makeCurrent())
         impl_->destroyCaches();
 }
 
-#endif // TRIFORGE_GLX
+#endif // desktop GL / EGL renderer
 
 } // namespace engine

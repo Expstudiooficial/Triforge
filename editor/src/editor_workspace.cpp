@@ -9,6 +9,7 @@
 #include <cstring>
 #include <utility>
 #include <fstream>
+#include <filesystem>
 #include <locale>
 #include <string>
 #include <unordered_map>
@@ -20,6 +21,20 @@ template<std::size_t N> void setText(std::array<char,N>& buf,const std::string& 
     std::snprintf(buf.data(),buf.size(),"%s",value.c_str());
 }
 WidgetBounds bounds(){return {ImGui::GetItemRectMin(),ImGui::GetItemRectMax()};}
+// Start the next control on the current row only when it fits. On narrower
+// windows the same actual controls wrap, rather than becoming unreachable.
+void sameFit(float width){
+    const auto right=ImGui::GetWindowPos().x+ImGui::GetWindowContentRegionMax().x;
+    if(ImGui::GetItemRectMax().x+ImGui::GetStyle().ItemSpacing.x+width<=right)ImGui::SameLine();
+}
+void sameButton(const char* label){sameFit(ImGui::CalcTextSize(label,nullptr,true).x+ImGui::GetStyle().FramePadding.x*2.f);}
+void rememberProject(Workspace& w,const std::string& path){
+    if(path.empty())return;
+    const auto it=std::find(w.recentProjects.begin(),w.recentProjects.end(),path);
+    if(it!=w.recentProjects.end())w.recentProjects.erase(it);
+    w.recentProjects.insert(w.recentProjects.begin(),path);
+    if(w.recentProjects.size()>10)w.recentProjects.resize(10);
+}
 std::string lower(std::string value){
     for(char& c:value)c=static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return value;
@@ -39,19 +54,37 @@ void makeCube(Workspace& w){
     Components c;c.mesh=Mesh{MeshKind::Cube,{}};c.material=Material{};
     addEntity(w,"Cube",c);
 }
-void section(const char* label){ImGui::Spacing();ImGui::TextColored(ImVec4(.66f,.73f,.84f,1),"%s",label);ImGui::Separator();}
+void section(const char* label){ImGui::TextColored(ImVec4(.44f,.78f,.87f,1),"%s",label);ImGui::Spacing();}
 void loadProject(Workspace& w,const std::string& path){
     std::string error;
     if(w.projectFiles.load(w.document,path,error)){
         w.inspectorSource.reset();w.inspectorDraft.reset();w.gizmoDrag.reset();
-        w.status="Project loaded";
+        w.status="Project loaded";setText(w.projectPath,path);rememberProject(w,path);
     }else w.status=error;
 }
 void saveProject(Workspace& w){
     if(w.draftDirty()){w.status="Apply or reset inspector draft before saving";return;}
     std::string error;
-    if(w.projectFiles.save(w.document,w.projectPath.data(),error))w.status="Project saved";
+    if(w.projectFiles.save(w.document,w.projectPath.data(),error)){w.status="Project saved";rememberProject(w,w.projectPath.data());}
     else w.status=error;
+}
+// Create a separate real project and only switch documents after its initial save succeeds.
+void createProject(Workspace& w){
+    const std::string raw=w.newProjectPath.data();const std::filesystem::path path(raw);
+    std::error_code ec;
+    if(raw.empty()||path.extension()!=".tfedit"||std::filesystem::exists(path,ec)||ec){w.status="Choose a new, unused .tfedit path";return;}
+    Workspace starter;std::string error;ProjectFiles files;
+    if(!files.save(starter.document,path,error)){w.status=error;return;}
+    w.document=std::move(starter.document);w.projectFiles=std::move(files);
+    w.inspectorSource.reset();w.inspectorDraft.reset();w.gizmoDrag.reset();
+    setText(w.projectPath,raw);auto output=path;output.replace_extension(".tfscene.json");setText(w.exportPath,output.string());
+    rememberProject(w,raw);w.status="New project saved";w.page=WorkspacePage::Scene;
+}
+void prepareNewProjectPath(Workspace& w){
+    const auto parent=std::filesystem::path(w.projectPath.data()).parent_path();
+    for(int n=0;n<100;++n){auto path=parent/(n==0?"New project.tfedit":"New project "+std::to_string(n)+".tfedit");std::error_code ec;
+        if(!std::filesystem::exists(path,ec)&&!ec){setText(w.newProjectPath,path.string());return;}}
+    setText(w.newProjectPath,"");
 }
 void exportAction(Workspace& w){
     std::string error,exportError;
@@ -60,7 +93,7 @@ void exportAction(Workspace& w){
     else w.status=exportError.empty()?error:exportError;
 }
 void hierarchy(Workspace& w,float width,float height){
-    ImGui::BeginChild("Hierarchy",ImVec2(width,height),ImGuiChildFlags_Borders);
+    ImGui::BeginChild("Hierarchy",ImVec2(width,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
     section(w.locale.text("SCENE HIERARCHY"));
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##find",w.locale.text("Filter objects..."),w.search.data(),w.search.size());
@@ -114,7 +147,7 @@ void hierarchy(Workspace& w,float width,float height){
 }
 WidgetBounds inspector(Workspace& w,float width,float height,WorkspaceFrameInfo& info){
     WidgetBounds applyBounds{};
-    ImGui::BeginChild("Inspector",ImVec2(width,height),ImGuiChildFlags_Borders);
+    ImGui::BeginChild("Inspector",ImVec2(width,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
     section(w.locale.text("INSPECTOR"));
     const auto selected=w.document.selection();
     const auto* entry=selected?w.document.find(*selected):nullptr;
@@ -246,7 +279,7 @@ WidgetBounds inspector(Workspace& w,float width,float height,WorkspaceFrameInfo&
 WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& info){
     auto& handles=info.gizmoHandles;bool navigationChanged=false;
     WidgetBounds imageBounds{};
-    ImGui::BeginChild("Viewport",ImVec2(width,height),ImGuiChildFlags_Borders,ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::BeginChild("Viewport",ImVec2(width,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding,ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
     section(w.locale.text("SCENE VIEWPORT"));
     if(w.cameraNavigationAvailable){
         const char* mode=w.editorCamera?"Editor view":"Game camera";
@@ -256,16 +289,16 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
             navigationChanged=true;w.cameraDragButton=-1;
         }
         info.cameraMode=bounds();
-        ImGui::SameLine();ImGui::BeginDisabled(!w.editorCamera||!w.document.selection()||!w.viewportFocus);
+        sameButton(w.locale.text("Focus selection"));ImGui::BeginDisabled(!w.editorCamera||!w.document.selection()||!w.viewportFocus);
         if(ImGui::Button(w.locale.label("Focus selection").c_str())&&w.editorCamera&&w.document.selection()&&w.viewportFocus)
             if(auto pivot=w.viewportFocus(*w.document.selection()))navigationChanged=w.editorCamera->focus(*pivot);
         info.focusCamera=bounds();ImGui::EndDisabled();
-        ImGui::SameLine();ImGui::BeginDisabled(!w.editorCamera);
+        sameButton(w.locale.text("Reset view"));ImGui::BeginDisabled(!w.editorCamera);
         if(ImGui::Button(w.locale.label("Reset view").c_str())){w.editorCamera=OrbitCamera{};navigationChanged=true;}
         info.resetCamera=bounds();ImGui::EndDisabled();
-        ImGui::SameLine();ImGui::TextDisabled("?");
+        sameFit(14.f);ImGui::TextDisabled("?");
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",w.locale.text("Right drag: orbit | Middle drag: pan | Wheel: zoom"));
-        if(w.directAvailable){ImGui::SameLine();ImGui::BeginDisabled(!w.selectedPluginRenderer.empty()||w.previewQuality==PreviewQuality::Ultra);
+        if(w.directAvailable){sameFit(ImGui::CalcTextSize(w.locale.text("Direct OpenGL")).x+30);ImGui::BeginDisabled(!w.selectedPluginRenderer.empty()||w.previewQuality==PreviewQuality::Ultra);
             if(ImGui::Checkbox(w.locale.label("Direct OpenGL").c_str(),&w.directEnabled))navigationChanged=true;
             info.directToggle=bounds();ImGui::EndDisabled();
         }
@@ -287,11 +320,11 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
             }
             ImGui::EndCombo();
         }
-        ImGui::SameLine();ImGui::SetNextItemWidth(110);
+        sameFit(120+ImGui::CalcTextSize(w.locale.text("Exposure")).x);ImGui::SetNextItemWidth(96);
         ImGui::BeginDisabled(w.previewQuality==PreviewQuality::Draft);
         if(ImGui::SliderFloat(w.locale.label("Exposure").c_str(),&w.previewExposure,.2f,2.f,"%.2f"))navigationChanged=true;
         info.exposureSlider=bounds();ImGui::EndDisabled();
-        ImGui::SameLine();ImGui::BeginDisabled(w.previewQuality==PreviewQuality::Draft);
+        sameButton(w.locale.text("Post effects"));ImGui::BeginDisabled(w.previewQuality==PreviewQuality::Draft);
         if(ImGui::Button(w.locale.label("Post effects").c_str()))ImGui::OpenPopup(w.locale.label("Preview post-processing").c_str());
         info.postButton=bounds();ImGui::EndDisabled();
         if(ImGui::BeginPopup(w.locale.label("Preview post-processing").c_str())){
@@ -321,8 +354,8 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
             ImGui::TextDisabled("%s %.1f ms | %d x %d | %zu %s | %s",w.locale.text(d.directOpenGl?"Last OpenGL render":"Last CPU render"),
                 d.renderMilliseconds,d.width,d.height,d.triangles,w.locale.text("triangles"),
                 w.locale.text(d.cacheHit?"Cached":"Rendered"));
-            if(d.ultraScale){ImGui::SameLine();ImGui::TextDisabled("Ultra: %dx %s%s",d.ultraScale,d.ultraScale>1?"SSAA":"FXAA",d.ambientOcclusionApplied?" + AO":"");}
-            if(d.postApplied){ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text(d.hdrTarget?"HDR post":"Post without HDR"));}
+            if(d.ultraScale){sameFit(130);ImGui::TextDisabled("Ultra: %dx %s%s",d.ultraScale,d.ultraScale>1?"SSAA":"FXAA",d.ambientOcclusionApplied?" + AO":"");}
+            if(d.postApplied){sameFit(100);ImGui::TextDisabled("%s",w.locale.text(d.hdrTarget?"HDR post":"Post without HDR"));}
             if(ImGui::IsItemHovered())ImGui::SetTooltip("%s: %zu | %s: %s",w.locale.text("Drawn entities"),
                 d.entities,w.locale.text("Shadows"),w.locale.text(d.shadowsRendered?"Yes":"No"));
         }
@@ -458,37 +491,63 @@ Workspace::Workspace(){
     Components light;light.light=Light{};Transform lt;lt.position={0,10,0};lt.rotationDegrees={-50,-30,0};addEntity(*this,"Directional Light",light,lt);
     Components cube;cube.mesh=Mesh{MeshKind::Cube,{}};cube.material=Material{{.8,.25,.12},.5,0};Transform transform;transform.position={0,.5,0};transform.rotationDegrees={0,30,0};addEntity(*this,"Cube",cube,transform);
     Components plane;plane.mesh=Mesh{MeshKind::Plane,{}};plane.material=Material{{.28,.3,.32},.9,0};Transform pt;pt.scale={8,1,8};addEntity(*this,"Ground",plane,pt);
-    document.select(3);projectFiles.markBaseline(document);status="Sample project loaded";
+    document.select(3);projectFiles.markBaseline(document);status="New working scene";
 }
 void applyEditorTheme(){
     auto& style=ImGui::GetStyle();ImGui::StyleColorsDark(&style);
-    style.WindowRounding=0;style.ChildRounding=6;style.FrameRounding=4;style.GrabRounding=4;
-    style.WindowPadding={12,10};style.FramePadding={7,5};style.ItemSpacing={8,6};
+    style.WindowRounding=12;style.ChildRounding=12;style.PopupRounding=12;
+    style.FrameRounding=7;style.GrabRounding=7;style.ScrollbarRounding=9;
+    style.TabRounding=7;style.FrameBorderSize=0;style.WindowBorderSize=0;
+    style.ChildBorderSize=1;style.PopupBorderSize=1;
+    style.WindowPadding={12,10};style.FramePadding={9,5};style.ItemSpacing={8,6};
+    style.ItemInnerSpacing={7,5};style.IndentSpacing=18;style.ScrollbarSize=12;
     auto& c=style.Colors;
-    // Near-black neutral graphite, restrained cool-blue active states.
-    c[ImGuiCol_WindowBg]={.025f,.028f,.034f,1};c[ImGuiCol_ChildBg]={.055f,.059f,.068f,1};
-    c[ImGuiCol_PopupBg]={.065f,.069f,.078f,1};c[ImGuiCol_Border]={.145f,.15f,.17f,1};
-    c[ImGuiCol_FrameBg]={.095f,.102f,.115f,1};c[ImGuiCol_FrameBgHovered]={.14f,.16f,.19f,1};
-    c[ImGuiCol_FrameBgActive]={.18f,.21f,.26f,1};
-    c[ImGuiCol_Button]={.115f,.125f,.145f,1};c[ImGuiCol_ButtonHovered]={.19f,.24f,.32f,1};c[ImGuiCol_ButtonActive]={.20f,.30f,.47f,1};
-    c[ImGuiCol_Header]={.15f,.22f,.33f,1};c[ImGuiCol_HeaderHovered]={.20f,.28f,.42f,1};c[ImGuiCol_HeaderActive]={.23f,.33f,.51f,1};
-    c[ImGuiCol_CheckMark]={.47f,.66f,.98f,1};c[ImGuiCol_Text]={.91f,.92f,.94f,1};
-    c[ImGuiCol_TextDisabled]={.50f,.53f,.58f,1};c[ImGuiCol_Separator]={.145f,.15f,.17f,1};
-    c[ImGuiCol_ScrollbarBg]={.032f,.035f,.04f,1};c[ImGuiCol_ScrollbarGrab]={.19f,.20f,.23f,1};
-
+    c[ImGuiCol_WindowBg]={.035f,.040f,.048f,1};
+    c[ImGuiCol_ChildBg]={.068f,.076f,.088f,1};
+    c[ImGuiCol_PopupBg]={.079f,.088f,.101f,1};
+    c[ImGuiCol_Border]={.145f,.165f,.190f,1};
+    c[ImGuiCol_FrameBg]={.10f,.115f,.135f,1};
+    c[ImGuiCol_FrameBgHovered]={.15f,.185f,.215f,1};
+    c[ImGuiCol_FrameBgActive]={.18f,.25f,.29f,1};
+    c[ImGuiCol_Button]={.115f,.138f,.158f,1};
+    c[ImGuiCol_ButtonHovered]={.17f,.235f,.27f,1};
+    c[ImGuiCol_ButtonActive]={.14f,.37f,.43f,1};
+    c[ImGuiCol_Header]={.105f,.245f,.29f,1};
+    c[ImGuiCol_HeaderHovered]={.15f,.30f,.35f,1};
+    c[ImGuiCol_HeaderActive]={.18f,.38f,.44f,1};
+    c[ImGuiCol_CheckMark]={.38f,.83f,.92f,1};
+    c[ImGuiCol_SliderGrab]={.36f,.72f,.81f,1};c[ImGuiCol_SliderGrabActive]={.45f,.87f,.95f,1};
+    c[ImGuiCol_Text]={.91f,.94f,.96f,1};c[ImGuiCol_TextDisabled]={.54f,.61f,.67f,1};
+    c[ImGuiCol_Separator]={.125f,.15f,.17f,1};c[ImGuiCol_SeparatorHovered]={.33f,.65f,.73f,1};
+    c[ImGuiCol_ScrollbarBg]={.046f,.054f,.063f,1};
+    c[ImGuiCol_ScrollbarGrab]={.19f,.24f,.27f,1};
+    c[ImGuiCol_ScrollbarGrabHovered]={.25f,.34f,.38f,1};
+    c[ImGuiCol_ScrollbarGrabActive]={.34f,.47f,.51f,1};
+    c[ImGuiCol_ModalWindowDimBg]={.01f,.018f,.024f,.74f};
 }
-WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
-    WorkspaceFrameInfo info{};
-    auto* vp=ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(vp->WorkPos);ImGui::SetNextWindowSize(vp->WorkSize);
-    ImGui::Begin("TriForge Workspace",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImGui::TextColored(ImVec4(.88f,.92f,.98f,1),"TRIFORGE");ImGui::SameLine();ImGui::TextDisabled("Exp_studio");ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text("Editor"));
-    ImGui::SameLine();ImGui::TextDisabled("%zu %s",w.document.entities().size(),w.locale.text("objects"));
-    if(w.unsaved()){ImGui::SameLine();ImGui::TextColored(ImVec4(1,.74f,.35f,1),"%s",w.locale.text("Unsaved changes"));}
+namespace {
+void primaryBegin(){ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.08f,.30f,.36f,1));ImGui::PushStyleColor(ImGuiCol_ButtonHovered,ImVec4(.11f,.40f,.46f,1));}
+void primaryEnd(){ImGui::PopStyleColor(2);}
+
+void brand(){
+    const auto p=ImGui::GetCursorScreenPos();
+    auto* dl=ImGui::GetWindowDrawList();
+    const auto pt=[&](float x,float y){return ImVec2(p.x+x,p.y+y);};
+    dl->AddRectFilled(p,pt(40,40),IM_COL32(29,48,57,255),10);
+    // Original code-native geometric TF monogram, not a loaded asset.
+    dl->AddTriangleFilled(pt(7,29),pt(19,8),pt(30,29),IM_COL32(73,190,218,255));
+    dl->AddTriangleFilled(pt(14,29),pt(19,19),pt(24,29),IM_COL32(29,48,57,255));
+    dl->AddTriangleFilled(pt(25,11),pt(34,11),pt(34,25),IM_COL32(164,231,243,255));
+    ImGui::Dummy({40,40});ImGui::SameLine();
+    ImGui::BeginGroup();ImGui::SetWindowFontScale(1.35f);
+    ImGui::TextUnformatted("TriForge");ImGui::SetWindowFontScale(1.f);
+    ImGui::TextDisabled("Exp_studio  /  Engine");ImGui::EndGroup();
+}
+void languageControl(Workspace& w,WorkspaceFrameInfo& info){
     auto languages=w.locale.languages();
     std::string currentName=w.locale.current();
     for(const auto& l:languages)if(l.id==w.locale.current())currentName=l.name;
-    ImGui::SameLine();ImGui::SetNextItemWidth(155);
+    ImGui::SetNextItemWidth(122);
     bool languageOpen=ImGui::BeginCombo(w.locale.label("Language").c_str(),currentName.c_str());
     info.languagePicker=bounds();
     if(languageOpen){
@@ -499,10 +558,8 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
-    if(ImGui::Button(w.locale.label("Updates").c_str()))ImGui::OpenPopup(w.locale.label("Editor updates").c_str());
-    info.updatesButton=bounds();
-    if(w.updatePrompt){ImGui::OpenPopup(w.locale.label("Editor updates").c_str());w.updatePrompt=false;}
+}
+void updatePopup(Workspace& w,WorkspaceFrameInfo& info){
     if(ImGui::BeginPopupModal(w.locale.label("Editor updates").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::Text("%s: %s",w.locale.text("Installed version"),editorVersion);
         const auto& result=w.updateResult;
@@ -532,9 +589,8 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         if(ImGui::Button(w.locale.label("Not now").c_str()))ImGui::CloseCurrentPopup();
         info.dismissUpdateButton=bounds();ImGui::EndPopup();
     }
-    ImGui::SameLine();ImGui::BeginDisabled(!w.inspectPluginAction||w.previewActive);
-    if(ImGui::Button(w.locale.label("Plugins").c_str()))ImGui::OpenPopup(w.locale.label("Plugin manager").c_str());
-    info.pluginButton=bounds();ImGui::EndDisabled();
+}
+void pluginPopup(Workspace& w,WorkspaceFrameInfo& info){
     if(ImGui::BeginPopupModal(w.locale.label("Plugin manager").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text("Native plugins have full application permissions."));
         ImGui::SetNextItemWidth(375);ImGui::InputTextWithHint("##pluginPath",w.locale.text("Local plugin.tfplugin manifest"),w.pluginPath.data(),w.pluginPath.size());
@@ -578,24 +634,52 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         if(ImGui::Button(w.locale.label("Close").c_str())){w.pluginCandidate.reset();ImGui::CloseCurrentPopup();}
         info.closePluginButton=bounds();ImGui::EndPopup();
     }
-    if(w.openAgentPanel){ImGui::SameLine();if(ImGui::Button(w.locale.label("AI / MCP").c_str()))w.openAgentPanel();}
+}
+void navigation(Workspace& w,WorkspaceFrameInfo& info){
+    auto pageButton=[&](const char* title,WorkspacePage page,WidgetBounds& out){
+        const bool selected=w.page==page;
+        if(selected)primaryBegin();
+        if(ImGui::Button(w.locale.label(title).c_str(),{std::max(80.f,ImGui::CalcTextSize(w.locale.text(title)).x+22.f),0})){
+            if(w.page!=page){w.page=page;w.gizmoDrag.reset();w.cameraDragButton=-1;}
+        }
+        out=bounds();if(selected)primaryEnd();
+    };
+    pageButton("Home / Projects",WorkspacePage::Home,info.homePage);
+    sameFit(80);pageButton("Scene",WorkspacePage::Scene,info.scenePage);
+    sameFit(80);pageButton("Assets",WorkspacePage::Assets,info.assetsPage);
+    sameFit(std::max(80.f,ImGui::CalcTextSize(w.locale.text("Plugins")).x+22));
+    ImGui::BeginDisabled(!w.inspectPluginAction||w.previewActive);
+    if(ImGui::Button(w.locale.label("Plugins").c_str(),{std::max(80.f,ImGui::CalcTextSize(w.locale.text("Plugins")).x+22),0}))
+        ImGui::OpenPopup(w.locale.label("Plugin manager").c_str());
+    info.pluginButton=bounds();ImGui::EndDisabled();
+    sameFit(86);ImGui::BeginDisabled(!w.openAgentPanel);
+    if(ImGui::Button(w.locale.label("AI / MCP").c_str(),{86,0})&&w.openAgentPanel)w.openAgentPanel();
+    info.agentPanelButton=bounds();ImGui::EndDisabled();
+    if(!w.openAgentPanel&&ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("%s",w.locale.text("AI panel unavailable in this host."));
+    sameFit(100);pageButton("Settings",WorkspacePage::Settings,info.settingsPage);
+    const auto count=std::to_string(w.document.entities().size())+" "+w.locale.text("objects");
+    sameFit(ImGui::CalcTextSize(count.c_str()).x+15);ImGui::TextDisabled("%s",count.c_str());
+}
+void sceneActions(Workspace& w,WorkspaceFrameInfo& info){
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{8,5});
     ImGui::BeginDisabled(w.previewActive);
     if(ImGui::Button(w.locale.label("+ Cube").c_str()))makeCube(w);
-    info.addCube=bounds();ImGui::SameLine();
+    info.addCube=bounds();sameButton(w.locale.text("+ Empty"));
     if(ImGui::Button(w.locale.label("+ Empty").c_str()))addEntity(w,"Empty");
-    ImGui::SameLine();ImGui::BeginDisabled(!w.document.canUndo());
+    sameButton(w.locale.text("Undo"));ImGui::BeginDisabled(!w.document.canUndo());
     if(ImGui::Button(w.locale.label("Undo").c_str())){w.document.undo();w.status="Undone";}
-    info.undo=bounds();ImGui::EndDisabled();ImGui::SameLine();
+    info.undo=bounds();ImGui::EndDisabled();sameButton(w.locale.text("Redo"));
     ImGui::BeginDisabled(!w.document.canRedo());
     if(ImGui::Button(w.locale.label("Redo").c_str())){w.document.redo();w.status="Redone";}
-    ImGui::EndDisabled();ImGui::SameLine();
+    ImGui::EndDisabled();sameButton(w.locale.text("Duplicate"));
     ImGui::BeginDisabled(!w.document.selection());
     if(ImGui::Button(w.locale.label("Duplicate").c_str())&&w.document.selection())w.status=w.document.duplicateSubtree(*w.document.selection())?"Duplicated subtree":"Duplicate failed";
-    ImGui::SameLine();
+    sameButton(w.locale.text("Delete"));
     if(ImGui::Button(w.locale.label("Delete").c_str())&&w.document.selection())w.status=w.document.eraseSubtree(*w.document.selection())?"Deleted (undo available)":"Delete failed";
     ImGui::EndDisabled();
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    sameButton(w.locale.text(w.previewActive?(w.previewPaused?"Resume":"Pause"):"Play"));
     if(!w.previewActive){
         ImGui::BeginDisabled(!w.previewCommand);
         if(ImGui::Button(w.locale.label("Play").c_str())&&w.previewCommand){
@@ -609,38 +693,30 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         const auto label=std::string(w.locale.text(action))+"###pause-preview";
         if(ImGui::Button(label.c_str())&&w.previewCommand)w.previewCommand(PreviewCommand::PauseResume);
         info.pausePreview=bounds();
-        ImGui::SameLine();ImGui::BeginDisabled(!w.previewPaused);
+        sameButton(w.locale.text("Step"));ImGui::BeginDisabled(!w.previewPaused);
         if(ImGui::Button(w.locale.label("Step").c_str())&&w.previewCommand)w.previewCommand(PreviewCommand::Step);
         info.stepPreview=bounds();ImGui::EndDisabled();
-        ImGui::SameLine();if(ImGui::Button(w.locale.label("Stop").c_str())&&w.previewCommand)w.previewCommand(PreviewCommand::Stop);
+        sameButton(w.locale.text("Stop"));if(ImGui::Button(w.locale.label("Stop").c_str())&&w.previewCommand)w.previewCommand(PreviewCommand::Stop);
         info.stopPreview=bounds();
     }
-    ImGui::SameLine();ImGui::Checkbox(w.locale.label("Gizmos").c_str(),&w.showMoveGizmo);
+    sameFit(ImGui::CalcTextSize(w.locale.text("Gizmos")).x+30);ImGui::Checkbox(w.locale.label("Gizmos").c_str(),&w.showMoveGizmo);
     const char* tools[]={"Move","Rotate","Scale"};
     for(unsigned i=0;i<3;++i){
-        ImGui::SameLine();const bool active=w.transformTool==static_cast<TransformTool>(i);
-        if(active)ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.25f,.40f,.67f,1));
+        sameButton(w.locale.text(tools[i]));const bool active=w.transformTool==static_cast<TransformTool>(i);
+        if(active)ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.12f,.33f,.40f,1));
         if(ImGui::Button(w.locale.label(tools[i]).c_str()))w.transformTool=static_cast<TransformTool>(i);
         info.transformTools[i]=bounds();if(active)ImGui::PopStyleColor();
     }
-    ImGui::SameLine();ImGui::Checkbox(w.locale.label("Snap").c_str(),&w.snapTransforms);info.snapTool=bounds();
+    sameFit(ImGui::CalcTextSize(w.locale.text("Snap")).x+30);ImGui::Checkbox(w.locale.label("Snap").c_str(),&w.snapTransforms);info.snapTool=bounds();
     if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",w.locale.text("Move: 0.25 m | Rotate: 15 deg | Scale: 0.1x"));
-    ImGui::Separator();
-    auto area=ImGui::GetContentRegionAvail();
-    float left=std::clamp(area.x*.20f,160.f,250.f),right=std::clamp(area.x*.25f,230.f,320.f);
-    float center=std::max(180.f,area.x-left-right-2*ImGui::GetStyle().ItemSpacing.x);
-    float mainH=std::max(200.f,area.y-165.f);
-    ImGui::BeginDisabled(w.previewActive);hierarchy(w,left,mainH);ImGui::EndDisabled();
-    ImGui::SameLine();info.viewportImage=viewport(w,center,mainH,info);ImGui::SameLine();
-    ImGui::BeginDisabled(w.previewActive);info.applyInspector=inspector(w,right,mainH,info);ImGui::EndDisabled();
-    ImGui::BeginDisabled(w.previewActive);
-    ImGui::BeginChild("FilesAndAssets",ImVec2(0,104),ImGuiChildFlags_Borders);
-    ImGui::TextColored(ImVec4(.66f,.73f,.84f,1),"%s",w.locale.text("PROJECT / ASSETS"));
+    ImGui::PopStyleVar();
+}
+void assetControls(Workspace& w,WorkspaceFrameInfo& info){
     if(ImGui::Button(w.locale.label("Plane").c_str())){Components c;c.mesh=Mesh{MeshKind::Plane,{}};c.material=Material{};addEntity(w,"Plane",c);}
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Sphere").c_str())){Components c;c.mesh=Mesh{MeshKind::Sphere,{}};c.material=Material{};addEntity(w,"Sphere",c);}
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Camera").c_str())){Components c;c.camera=Camera{};addEntity(w,"Camera",c);}
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Point light").c_str())){Components c;c.light=Light{LightKind::Point};addEntity(w,"Point Light",c);}
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Material Studio").c_str()))ImGui::OpenPopup(w.locale.label("Load Material Studio?").c_str());
+    sameButton(w.locale.text("Sphere"));if(ImGui::Button(w.locale.label("Sphere").c_str())){Components c;c.mesh=Mesh{MeshKind::Sphere,{}};c.material=Material{};addEntity(w,"Sphere",c);}
+    sameButton(w.locale.text("Camera"));if(ImGui::Button(w.locale.label("Camera").c_str())){Components c;c.camera=Camera{};addEntity(w,"Camera",c);}
+    sameButton(w.locale.text("Point light"));if(ImGui::Button(w.locale.label("Point light").c_str())){Components c;c.light=Light{LightKind::Point};addEntity(w,"Point Light",c);}
+    sameButton(w.locale.text("Material Studio"));if(ImGui::Button(w.locale.label("Material Studio").c_str()))ImGui::OpenPopup(w.locale.label("Load Material Studio?").c_str());
     info.materialStudio=bounds();
     if(ImGui::BeginPopupModal(w.locale.label("Load Material Studio?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text(w.unsaved()?"Discard unsaved changes and load Material Studio?":"Replace the current document with Material Studio?"));
@@ -653,7 +729,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         info.loadDemoCancel=bounds();
         ImGui::EndPopup();
     }
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Neon Studio").c_str()))ImGui::OpenPopup(w.locale.label("Load Neon Studio?").c_str());
+    sameButton(w.locale.text("Neon Studio"));if(ImGui::Button(w.locale.label("Neon Studio").c_str()))ImGui::OpenPopup(w.locale.label("Load Neon Studio?").c_str());
     info.neonStudio=bounds();
     if(ImGui::BeginPopupModal(w.locale.label("Load Neon Studio?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text(w.unsaved()?"Discard unsaved changes and load Neon Studio?":"Replace the current document with Neon Studio?"));
@@ -666,28 +742,252 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         info.neonConfirm=bounds();ImGui::SameLine();if(ImGui::Button(w.locale.label("Cancel").c_str()))ImGui::CloseCurrentPopup();
         info.neonCancel=bounds();ImGui::EndPopup();
     }
-    ImGui::SetNextItemWidth(230);ImGui::InputText("##project",w.projectPath.data(),w.projectPath.size());ImGui::SameLine();
-    if(ImGui::Button(w.locale.label("Save").c_str()))saveProject(w);
-    info.saveProject=bounds();
-    ImGui::SameLine();if(ImGui::Button(w.locale.label("Load").c_str())){
-        if(w.unsaved()){
-            w.pendingLoadPath=w.projectPath.data();ImGui::OpenPopup(w.locale.label("Discard unsaved changes?").c_str());
-        }else loadProject(w,w.projectPath.data());
-    }
-    info.loadProject=bounds();
+}
+void requestLoad(Workspace& w,const std::string& path){
+    if(w.unsaved()){
+        w.pendingLoadPath=path;w.pendingLoadPrompt=true;
+    }else loadProject(w,path);
+}
+void confirmLoad(Workspace& w,WorkspaceFrameInfo& info){
+    if(w.pendingLoadPrompt){ImGui::OpenPopup(w.locale.label("Discard unsaved changes?").c_str());w.pendingLoadPrompt=false;}
     if(ImGui::BeginPopupModal(w.locale.label("Discard unsaved changes?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text("Loading a project will replace unsaved changes."));
-        if(ImGui::Button(w.locale.label("Discard and load").c_str())){loadProject(w,w.pendingLoadPath);w.pendingLoadPath.clear();ImGui::CloseCurrentPopup();}
+        if(ImGui::Button(w.locale.label("Discard and load").c_str())){
+            loadProject(w,w.pendingLoadPath);w.pendingLoadPath.clear();ImGui::CloseCurrentPopup();
+        }
         info.loadConfirm=bounds();
         ImGui::SameLine();if(ImGui::Button(w.locale.label("Cancel").c_str())){w.pendingLoadPath.clear();ImGui::CloseCurrentPopup();}
         info.loadCancel=bounds();ImGui::EndPopup();
     }
-    ImGui::SameLine();ImGui::SetNextItemWidth(230);ImGui::InputText("##export",w.exportPath.data(),w.exportPath.size());ImGui::SameLine();
+}
+void filesControls(Workspace& w,WorkspaceFrameInfo& info,bool compact){
+    const auto projectLabel=w.locale.text("Project path");
+    const auto exportLabel=w.locale.text("Runtime export path");
+    const float avail=ImGui::GetContentRegionAvail().x;
+    ImGui::TextDisabled("%s",projectLabel);ImGui::SameLine();
+    const float pathWidth=compact?std::clamp((avail-440.f)*.5f,150.f,300.f):std::max(140.f,std::min(560.f,avail-170.f));
+    ImGui::SetNextItemWidth(pathWidth);ImGui::InputText("##project",w.projectPath.data(),w.projectPath.size());
+    sameButton(w.locale.text("Save"));primaryBegin();
+    if(ImGui::Button(w.locale.label("Save").c_str()))saveProject(w);
+    info.saveProject=bounds();primaryEnd();
+    sameButton(w.locale.text("Load"));
+    if(ImGui::Button(w.locale.label("Load").c_str()))requestLoad(w,w.projectPath.data());
+    info.loadProject=bounds();
+    if(compact)sameFit(ImGui::CalcTextSize(exportLabel).x+pathWidth+ImGui::CalcTextSize(w.locale.text("Export scene")).x+48);
+    ImGui::TextDisabled("%s",exportLabel);ImGui::SameLine();ImGui::SetNextItemWidth(pathWidth);
+    ImGui::InputText("##export",w.exportPath.data(),w.exportPath.size());
+    sameButton(w.locale.text("Export scene"));
     if(ImGui::Button(w.locale.label("Export scene").c_str()))exportAction(w);
     info.exportScene=bounds();
+}
+std::string fileDisplayName(const std::string& path){const auto end=path.find_last_of("/\\\\");return end==std::string::npos?path:path.substr(end+1);}
+void homePage(Workspace& w,WorkspaceFrameInfo& info,float height){
+    ImGui::BeginChild("HomePage",ImVec2(0,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::SetWindowFontScale(1.7f);ImGui::TextUnformatted(w.locale.text("Projects"));ImGui::SetWindowFontScale(1);
+    ImGui::TextDisabled("%s",w.locale.text("Save, reopen or export the active working scene."));
+    ImGui::Spacing();
+    const auto available=ImGui::GetContentRegionAvail();
+    const float gap=ImGui::GetStyle().ItemSpacing.x;
+    const bool wide=available.x>=620.f;
+    const float left=wide?std::floor(available.x*.52f):available.x;
+    const float cardHeight=220.f;
+    ImGui::BeginChild("ActiveProject",ImVec2(left,cardHeight),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("Active project"));
+    const std::string name=fileDisplayName(w.projectPath.data());
+    ImGui::SetWindowFontScale(1.35f);ImGui::TextUnformatted(name.empty()?w.locale.text("Untitled scene"):name.c_str());ImGui::SetWindowFontScale(1);
+    ImGui::TextDisabled("%zu %s",w.document.entities().size(),w.locale.text("objects"));
+    ImGui::SameLine();ImGui::TextColored(w.unsaved()?ImVec4(.95f,.71f,.38f,1):ImVec4(.47f,.79f,.70f,1),
+        "%s",w.locale.text(w.unsaved()?"Unsaved changes":"No unsaved edits"));
+    ImGui::Spacing();ImGui::TextDisabled("%s",w.locale.text("Project path"));
+    ImGui::PushTextWrapPos(0);ImGui::TextUnformatted(w.projectPath.data());ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    primaryBegin();if(ImGui::Button(w.locale.label("Open scene editor").c_str()))w.page=WorkspacePage::Scene;primaryEnd();
+    sameButton(w.locale.text("Assets"));if(ImGui::Button(w.locale.label("Assets").c_str()))w.page=WorkspacePage::Assets;
+    sameButton(w.locale.text("New project"));ImGui::BeginDisabled(w.previewActive);
+    if(ImGui::Button(w.locale.label("New project").c_str())){prepareNewProjectPath(w);ImGui::OpenPopup(w.locale.label("Create project?").c_str());}
+    info.newProjectButton=bounds();ImGui::EndDisabled();
+    if(ImGui::BeginPopupModal(w.locale.label("Create project?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
+        ImGui::TextWrapped("%s",w.locale.text(w.unsaved()?"Create a new project and replace the unsaved working scene?":"Create a separate project file?"));
+        ImGui::SetNextItemWidth(400);ImGui::InputText("##newProjectPath",w.newProjectPath.data(),w.newProjectPath.size());
+        if(ImGui::Button(w.locale.label("Create project").c_str())){createProject(w);if(w.page==WorkspacePage::Scene)ImGui::CloseCurrentPopup();}
+        info.newProjectConfirm=bounds();ImGui::SameLine();if(ImGui::Button(w.locale.label("Cancel").c_str()))ImGui::CloseCurrentPopup();info.newProjectCancel=bounds();
+        ImGui::TextWrapped("%s",w.locale.text(w.status.c_str()));ImGui::EndPopup();
+    }
+    ImGui::EndChild();
+    if(wide)ImGui::SameLine();
+    ImGui::BeginChild("ActivePreview",ImVec2(wide?available.x-left-gap:available.x,cardHeight),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("Current scene preview"));
+    if(w.viewportTexture&&w.viewportTextureSize.x>0&&w.viewportTextureSize.y>0){
+        auto remaining=ImGui::GetContentRegionAvail();
+        const auto scale=std::max(.01f,std::min(remaining.x/w.viewportTextureSize.x,(remaining.y-ImGui::GetTextLineHeightWithSpacing())/w.viewportTextureSize.y));
+        const ImVec2 size{w.viewportTextureSize.x*scale,w.viewportTextureSize.y*scale};
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX()+std::max(0.f,(remaining.x-size.x)*.5f));
+        ImGui::Image(w.viewportTexture,size,{0,w.viewportFlipY?1.f:0.f},{1,w.viewportFlipY?0.f:1.f});
+        ImGui::TextDisabled("%s",w.viewportLabel.empty()?w.locale.text("Scene frame"):w.locale.text(w.viewportLabel.c_str()));
+    }else ImGui::TextDisabled("%s",w.locale.text("Renderer connection pending"));
+    ImGui::EndChild();
+    ImGui::Spacing();
+    ImGui::BeginChild("ProjectOperations",ImVec2(0,132),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("Project files"));
+    ImGui::BeginDisabled(w.previewActive);filesControls(w,info,false);ImGui::EndDisabled();
+    ImGui::EndChild();
+    ImGui::Spacing();
+    section(w.locale.text("Recent projects"));
+    if(w.recentProjects.empty())ImGui::TextDisabled("%s",w.locale.text("Saved and opened projects will appear here."));
+    const auto recents=w.recentProjects; // load/save can change the list
+    ImGui::BeginDisabled(w.previewActive);
+    for(std::size_t i=0;i<recents.size();++i){
+        ImGui::PushID(static_cast<int>(i));
+        const auto label=fileDisplayName(recents[i])+"###recent-project";
+        if(ImGui::Selectable(label.c_str(),recents[i]==w.projectPath.data()))requestLoad(w,recents[i]);
+        info.recentProjectButtons.push_back(bounds());
+        ImGui::TextDisabled("%s",recents[i].c_str());ImGui::Separator();ImGui::PopID();
+    }
+    ImGui::EndDisabled();ImGui::EndChild();
+}
+void assetsPage(Workspace& w,WorkspaceFrameInfo& info,float height){
+    ImGui::BeginChild("AssetsPage",ImVec2(0,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::SetWindowFontScale(1.7f);ImGui::TextUnformatted(w.locale.text("Assets"));ImGui::SetWindowFontScale(1);
+    ImGui::TextDisabled("%s",w.locale.text("Create primitives or open an included studio scene."));
+    ImGui::Spacing();ImGui::BeginDisabled(w.previewActive);
+    section(w.locale.text("Create scene objects"));
+    primaryBegin();if(ImGui::Button(w.locale.label("+ Cube").c_str()))makeCube(w);
+    info.addCube=bounds();primaryEnd();sameButton(w.locale.text("+ Empty"));
+    if(ImGui::Button(w.locale.label("+ Empty").c_str()))addEntity(w,"Empty");
+    sameButton(w.locale.text("Plane"));assetControls(w,info);
+    ImGui::EndDisabled();
+    ImGui::Spacing();section(w.locale.text("Scene asset references"));
+    struct Used {std::string label;std::size_t count=0;};
+    std::vector<Used> used;
+    for(const auto& e:w.document.entities()){
+        if(!e.components.mesh)continue;
+        const auto& mesh=*e.components.mesh;std::string label;
+        switch(mesh.kind){
+            case MeshKind::Cube:label=w.locale.text("Cube");break;
+            case MeshKind::Sphere:label=w.locale.text("Sphere");break;
+            case MeshKind::Plane:label=w.locale.text("Plane");break;
+            case MeshKind::Gltf:label=mesh.path;break;
+        }
+        auto it=std::find_if(used.begin(),used.end(),[&](const auto& a){return a.label==label;});
+        if(it==used.end())used.push_back({std::move(label),1});else ++it->count;
+    }
+    if(used.empty())ImGui::TextDisabled("%s",w.locale.text("No meshes in the active scene."));
+    if(ImGui::BeginTable("AssetReferences",2,ImGuiTableFlags_BordersInnerH|ImGuiTableFlags_RowBg|ImGuiTableFlags_SizingStretchProp)){
+        ImGui::TableSetupColumn(w.locale.text("Asset"));ImGui::TableSetupColumn(w.locale.text("References"),ImGuiTableColumnFlags_WidthFixed,110);
+        ImGui::TableHeadersRow();
+        for(const auto& a:used){
+            ImGui::TableNextRow();ImGui::TableNextColumn();ImGui::TextUnformatted(a.label.c_str());
+            ImGui::TableNextColumn();ImGui::Text("%zu",a.count);
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Spacing();ImGui::TextDisabled("%s",w.locale.text("External glTF rendering is unavailable in this preview."));
+    if(ImGui::Button(w.locale.label("Open scene editor").c_str()))w.page=WorkspacePage::Scene;
+    ImGui::EndChild();
+}
+void settingsPage(Workspace& w,WorkspaceFrameInfo& info,float height){
+    ImGui::BeginChild("SettingsPage",ImVec2(0,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::SetWindowFontScale(1.7f);ImGui::TextUnformatted(w.locale.text("Settings"));ImGui::SetWindowFontScale(1);
+    ImGui::TextDisabled("%s",w.locale.text("Editor controls and renderer preferences."));
+    ImGui::Spacing();
+    ImGui::BeginChild("AppearanceSettings",ImVec2(0,116),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("Appearance"));
+    ImGui::TextUnformatted(w.locale.text("Graphite"));ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text("Rounded dark theme"));
+    ImGui::TextDisabled("%s",w.locale.text("Language selector is available in the header."));
+    ImGui::EndChild();
+    ImGui::BeginChild("ViewportSettings",ImVec2(0,225),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("Viewport preferences"));
+    ImGui::Checkbox(w.locale.label("Gizmos").c_str(),&w.showMoveGizmo);ImGui::SameLine();ImGui::Checkbox(w.locale.label("Snap").c_str(),&w.snapTransforms);
+    ImGui::BeginDisabled(!w.qualityAvailable);
+    const char* names[]={"Draft","Balanced","High","Auto","Ultra"};
+    const auto selected=std::clamp(static_cast<int>(w.previewQuality),0,4);
+    ImGui::SetNextItemWidth(200);
+    if(ImGui::BeginCombo(w.locale.label("Preview quality").c_str(),w.locale.text(names[selected]))){
+        for(int i=0;i<5;++i){
+            if((i==3&&!w.adaptiveAvailable)||(i==4&&!w.ultraAvailable))continue;
+            ImGui::BeginDisabled(i==4&&!w.selectedPluginRenderer.empty());
+            if(ImGui::Selectable(w.locale.label(names[i]).c_str(),selected==i))w.previewQuality=static_cast<PreviewQuality>(i);
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetNextItemWidth(200);ImGui::SliderFloat(w.locale.label("Exposure").c_str(),&w.previewExposure,.2f,2.f,"%.2f");
+    ImGui::Checkbox(w.locale.label("Bloom").c_str(),&w.previewPost.bloom);
+    ImGui::SameLine();ImGui::Checkbox(w.locale.label("FXAA").c_str(),&w.previewPost.fxaa);
+    ImGui::EndDisabled();
+    if(ImGui::Button(w.locale.label("Reset viewport settings").c_str())){
+        w.previewQuality=PreviewQuality::Balanced;w.previewExposure=.85f;w.previewPost={};
+        w.showMoveGizmo=true;w.snapTransforms=false;w.directEnabled=false;
+        if(w.cameraNavigationAvailable)w.editorCamera=OrbitCamera{};
+        w.gizmoDrag.reset();w.cameraDragButton=-1;
+    }
+    info.resetViewportSettings=bounds();
+    ImGui::EndChild();
+    ImGui::BeginChild("AboutSettings",ImVec2(0,94),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("About TriForge"));ImGui::Text("TriForge %s  /  Exp_studio",editorVersion);
+    ImGui::TextDisabled("%s",w.locale.text("Updates are available from the header when a feed is configured."));
+    ImGui::EndChild();ImGui::EndChild();
+}
+void scenePage(Workspace& w,WorkspaceFrameInfo& info,float height){
+    const auto area=ImGui::GetContentRegionAvail();
+    const bool compact=area.x<810.f;
+    const float shelfH=area.x<1020.f?142.f:112.f;
+    const float mainH=std::max(210.f,height-shelfH-ImGui::GetStyle().ItemSpacing.y);
+    const float gap=ImGui::GetStyle().ItemSpacing.x;
+    if(!compact){
+        float left=std::clamp(area.x*.18f,150.f,245.f),right=std::clamp(area.x*.245f,220.f,310.f);
+        float center=area.x-left-right-2*gap;
+        ImGui::BeginDisabled(w.previewActive);hierarchy(w,left,mainH);ImGui::EndDisabled();
+        ImGui::SameLine();info.viewportImage=viewport(w,center,mainH,info);ImGui::SameLine();
+        ImGui::BeginDisabled(w.previewActive);info.applyInspector=inspector(w,right,mainH,info);ImGui::EndDisabled();
+    }else{
+        // Smaller resized Linux/desktop windows: vertical scroll, full-width
+        // viewport plus two usable editing panes rather than horizontal clipping.
+        info.viewportImage=viewport(w,area.x,std::max(320.f,mainH),info);
+        const float left=(area.x-gap)*.44f;
+        ImGui::BeginDisabled(w.previewActive);hierarchy(w,left,360);ImGui::SameLine();
+        info.applyInspector=inspector(w,area.x-left-gap,360,info);ImGui::EndDisabled();
+    }
+    ImGui::BeginDisabled(w.previewActive);
+    ImGui::BeginChild("FilesAndAssets",ImVec2(0,shelfH),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding);
+    section(w.locale.text("PROJECT / ASSETS"));assetControls(w,info);filesControls(w,info,true);
     ImGui::EndChild();ImGui::EndDisabled();
-    if(w.previewActive)ImGui::TextColored(ImVec4(.46f,.76f,.98f,1),"%s | %s %zu",w.locale.text("Physics preview"),w.locale.text("Steps"),w.previewSteps);
-    ImGui::TextDisabled("%s",w.locale.text("CONSOLE"));ImGui::SameLine();ImGui::TextUnformatted(w.locale.text(w.status.c_str()));
+}
+}
+WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
+    WorkspaceFrameInfo info{};
+    auto* vp=ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->WorkPos);ImGui::SetNextWindowSize(vp->WorkSize);
+    ImGui::Begin("TriForge Workspace",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|
+        ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoBringToFrontOnFocus);
+    // Header has an actual brand and quick actions independent of page.
+    brand();
+    const float quickX=std::max(ImGui::GetItemRectMax().x-ImGui::GetWindowPos().x+12,
+        ImGui::GetWindowContentRegionMax().x-330);
+    if(ImGui::GetContentRegionAvail().x>=520)ImGui::SameLine(quickX);
+    ImGui::BeginGroup();
+    languageControl(w,info);sameButton(w.locale.text("Updates"));
+    if(ImGui::Button(w.locale.label("Updates").c_str()))ImGui::OpenPopup(w.locale.label("Editor updates").c_str());
+    info.updatesButton=bounds();
+    ImGui::TextColored(w.unsaved()?ImVec4(.95f,.71f,.38f,1):ImVec4(.47f,.79f,.70f,1),
+        "%s",w.locale.text(w.unsaved()?"Unsaved changes":"No unsaved edits"));
+    ImGui::EndGroup();
+    ImGui::Spacing();
+    navigation(w,info);
+    if(w.updatePrompt){ImGui::OpenPopup(w.locale.label("Editor updates").c_str());w.updatePrompt=false;}
+    updatePopup(w,info);pluginPopup(w,info);
+    ImGui::Separator();
+    if(w.page==WorkspacePage::Scene){sceneActions(w,info);ImGui::Separator();}
+    const float height=std::max(250.f,ImGui::GetContentRegionAvail().y-28.f);
+    switch(w.page){
+        case WorkspacePage::Home:homePage(w,info,height);break;
+        case WorkspacePage::Assets:assetsPage(w,info,height);break;
+        case WorkspacePage::Settings:settingsPage(w,info,height);break;
+        default:scenePage(w,info,height);break;
+    }
+    confirmLoad(w,info);
+    if(w.previewActive)ImGui::TextColored(ImVec4(.40f,.80f,.89f,1),"%s | %s %zu",w.locale.text("Physics preview"),w.locale.text("Steps"),w.previewSteps);
+    else {ImGui::TextColored(ImVec4(.38f,.78f,.87f,1),"%s",w.locale.text("STATUS"));ImGui::SameLine();ImGui::TextUnformatted(w.locale.text(w.status.c_str()));}
     ImGui::End();return info;
 }
 }

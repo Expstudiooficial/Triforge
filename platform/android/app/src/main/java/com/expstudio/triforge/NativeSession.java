@@ -19,6 +19,7 @@ final class NativeSession {
     static native boolean undo(long handle);
     static native boolean redo(long handle);
     static native boolean save(long handle);
+    static native boolean canAutosave(long handle);
     static native boolean preset(long handle, int kind);
     static native boolean importProject(long handle, byte[] project);
     static native byte[] exportProject(long handle);
@@ -29,5 +30,6 @@ final class NativeSession {
     static native int[] frameSize(long handle);
     static native long frameRevision(long handle);
     static native int renderScale(long handle);
+    static native byte[] renderBackend(long handle);
     static native double renderMilliseconds(long handle);
 }
