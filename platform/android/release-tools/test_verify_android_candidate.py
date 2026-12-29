@@ -34,6 +34,9 @@ class CandidateTests(unittest.TestCase):
         for data in (SIGN.replace(CERT,'f0'*32), SIGN + 'Signer #2 certificate SHA-256 digest: '+CERT+'\n', SIGN.replace('true','false')):
             with self.assertRaises(ValueError): validate_signers(data,CERT)
         self.assertEqual(fingerprint(':'.join(['A1']*32)),CERT)
+    def test_current_aapt2_min_sdk_label(self):
+        validate_badging(BADGE.replace("sdkVersion:","minSdkVersion:"),"0.9.1",15)
+        with self.assertRaises(ValueError):validate_badging(BADGE+"minSdkVersion:'26'\n","0.9.1",15)
     def test_debug_test_and_metadata(self):
         for text in (BADGE+'application-debuggable\n',BADGE.replace('15','14'),BADGE.replace('com.expstudio.triforge','com.other.app'),BADGE.replace("'x86_64'",''),BADGE.replace("sdkVersion:'26'","sdkVersion:'24'")):
             with self.assertRaises(ValueError): validate_badging(text,'0.9.1',15)

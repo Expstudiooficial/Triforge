@@ -58,7 +58,7 @@ def validate_badging(output, expected_version, code):
     need(values.get('name') == PACKAGE, 'Wrong application ID')
     need(values.get('versionCode') == str(code), 'Wrong APK version code')
     need(values.get('versionName') == expected_version, 'Wrong APK version name')
-    need(re.findall(r"^sdkVersion:'(\d+)'$", output, re.M) == ['26'], 'Unexpected minimum Android SDK')
+    need(re.findall(r"^(?:sdkVersion|minSdkVersion):\s*'(\d+)'\s*$", output, re.M) == ['26'], 'Unexpected minimum Android SDK')
     need(not re.search(r'^application-debuggable(?:\s|$)', output, re.M), 'Debuggable APK is not a production candidate')
     lines = [line for line in output.splitlines() if line.startswith('native-code:')]
     need(len(lines) == 1, 'Missing APK ABI declaration')
