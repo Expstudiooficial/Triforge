@@ -917,7 +917,11 @@ GLuint compileShader(GlApi& gl, GLenum type, const char* source, std::string& er
     std::string esSource(source);
     const auto version=esSource.find("#version 330 core");
     if(version==std::string::npos){error="Missing shader version";return 0;}
-    esSource.replace(version,std::strlen("#version 330 core"),
+    // Some mobile drivers (including SwiftShader/ANGLE) require the version
+    // directive at byte zero, unlike Mesa which accepted the raw-string newline.
+    if(esSource.find_first_not_of(" \t\r\n")!=version){error="Unexpected shader prefix";return 0;}
+    esSource.erase(0,version);
+    esSource.replace(0,std::strlen("#version 330 core"),
         "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;");
     source=esSource.c_str();
 #endif

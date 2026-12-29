@@ -626,7 +626,7 @@ public final class MainActivity extends Activity {
     }
     private String renderLabel(Update u){
         String timing=getString(R.string.ui_frame_stats,displayedIds.length,u.elapsed,u.scale>1?" · "+u.scale+"× SSAA":"");
-        return u.backend==null||u.backend.isEmpty()?timing:timing+" · "+u.backend;
+        return u.backend==null||u.backend.isEmpty()?timing:timing+" · "+u.backend.replace('\r',' ').replace('\n',' ');
     }
     private String translateStatus(String raw){
         if(raw==null||raw.isEmpty()||currentLanguage.equals("en"))return raw;

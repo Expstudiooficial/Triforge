@@ -61,7 +61,7 @@ def app_nodes(root):
 
 def scene_details(root):
     for n in app_nodes(root):
-        m = DETAILS.fullmatch(n.get("text", ""))
+        m = DETAILS.fullmatch(" ".join(n.get("text", "").split()))
         if m:
             return int(m[1]), float(m[2].replace(",", ".")), int(m[3] or 1)
     return None
@@ -379,6 +379,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--disposable-emulator", action="store_true",
                         help="Confirms this is a fresh test AVD; clears TriForge app data")
+    parser.add_argument("--require-gles", action="store_true", help="Require actual GLES diagnostics on a known capable emulator")
     parser.add_argument("--ultra", action="store_true", help="Also verify opt-in real 2x SSAA mobile Ultra")
     args = parser.parse_args()
     require(args.disposable_emulator, "Pass --disposable-emulator only for a throwaway AVD")
@@ -398,6 +399,13 @@ def main():
         emulator.new_project()
         (count, _, _), baseline = emulator.wait_scene(first=True)
         require(count > 0, "Expected actual populated TriForge scene")
+        backend_labels = [n.get("text", "") for n in app_nodes(emulator.xml())
+                          if DETAILS.fullmatch(" ".join(n.get("text", "").split()))]
+        require(backend_labels, "Missing renderer diagnostics")
+        print("Initial renderer:", backend_labels[0], flush=True)
+        if args.require_gles:
+            require("OpenGL ES:" in backend_labels[0],
+                    "Expected real GLES render on the SwiftShader emulator: " + backend_labels[0])
         initial = emulator.screenshot("01-initial")
 
         emulator.create_cube()
@@ -436,7 +444,7 @@ def main():
         persisted = emulator.screenshot("04-persisted")
         report = {"result": "pass", "initial_entities": count, "persisted_entities": count + 1,
                   "project_sha256_after_relaunch_and_reinstall": hashlib.sha256(saved).hexdigest(),
-                  "initial": initial, "created": created_image, "undone": undone_image,
+                  "initial": initial, "renderer": backend_labels[0], "created": created_image, "undone": undone_image,
                   "persisted": persisted, "ultra": None}
         if args.ultra:
             emulator.click_text("Balanced")

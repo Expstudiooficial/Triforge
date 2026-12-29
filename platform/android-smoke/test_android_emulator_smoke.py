@@ -48,6 +48,10 @@ class HostTests(unittest.TestCase):
     def test_details(self):
         tree = ET.fromstring('<hierarchy><node package="com.expstudio.triforge" text="Exp_studio · 17 entities · CPU 53.1 ms · 2× SSAA"/></hierarchy>')
         self.assertEqual(smoke.scene_details(tree), (17, 53.1, 2))
+        tree[0].set("text", "16 entities · 512.3 ms · CPU fallback: GLSL shader compile failed:\nERROR")
+        self.assertEqual(smoke.scene_details(tree), (16, 512.3, 1))
+        tree[0].set("text", "16 entities · 10.1 ms · OpenGL ES: SwiftShader")
+        self.assertEqual(smoke.scene_details(tree), (16, 10.1, 1))
 
     def test_png_filters_and_nonblank(self):
         image, expected = fixture_png(160, 160)
