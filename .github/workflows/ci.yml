@@ -24,7 +24,7 @@ jobs:
       - name: Configure Linux editor
         if: runner.os == 'Linux'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF -DTRIFORGE_BUILD_NATIVE_HOST=ON
-      - name: Configure Windows portable editor
+      - name: Configure Windows editor
         if: runner.os == 'Windows'
         run: cmake -S . -B build -A x64 -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF -DTRIFORGE_PROVIDER_HTTPS=OFF
       - name: Build
@@ -65,7 +65,18 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Install Android SDK and pinned NDK
-        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ]; then
+            manager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$manager" ]; then
+            manager="$(find "$sdk_root/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort | tail -n 1)"
+          fi
+          test -x "$manager"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          "$manager" --sdk_root="$sdk_root" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 
       - name: Build Android debug APK
         run: gradle --no-daemon -p platform/android :app:assembleDebug
       - name: Upload Android test APK (not a production release)
