@@ -50,3 +50,5 @@ This is the provider foundation, not a fully integrated mobile agent. Multi-turn
 `cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure`.
 
 The test executable also runs directly with g++ against the runtime JSON parser. It uses synthetic API responses, not provider servers. The curl transport is compiled and tested for local rejection of invalid input; an actual TLS handshake and provider account compatibility still need owner-controlled validation.
+
+Outbound prompts containing the exact session credential are rejected before reaching transport. The provider also rejects obvious raw and decoded response/catalog credential echoes. This does not substitute for the editor disclosure gate or careful user choice of project data.

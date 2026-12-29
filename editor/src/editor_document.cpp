@@ -67,6 +67,27 @@ bool Document::updateProperties(EntityId id,std::string name,const Transform& t,
     if(e->name==name&&e->transform==t&&e->components==c)return true;
     record();e->name=std::move(name);e->transform=t;e->components=c;return true;
 }
+bool Document::updatePropertiesBatch(const std::vector<Entity>& changes){
+    if(changes.empty()||changes.size()>128)return false;
+    std::unordered_set<EntityId> seen;
+    std::vector<std::pair<std::size_t,const Entity*>> edits;
+    edits.reserve(changes.size());
+    for(const auto& change:changes){
+        const auto* old=find(change.id);
+        if(!old||!seen.insert(change.id).second||old->parent!=change.parent||
+           !validName(change.name)||!validTransform(change.transform)||validateComponents(change.components)||
+           (change.parent&&change.components.physics))return false;
+        if(*old!=change)edits.emplace_back(static_cast<std::size_t>(old-entities_.data()),&change);
+    }
+    if(edits.empty())return true;
+    // Stage replacements before recording history: allocation/copy failures
+    // cannot leave an only partly replaced document.
+    auto staged=entities_;
+    for(auto [index,change]:edits)staged[index]=*change;
+    record();
+    entities_.swap(staged);
+    return true;
+}
 bool Document::reparent(EntityId id,std::optional<EntityId> parent){
     auto* e=mutableFind(id);if(!e||(parent&&e->components.physics)||(parent&&!owns(*parent)))return false;
     for(auto cursor=parent;cursor;cursor=find(*cursor)->parent){if(*cursor==id)return false;}

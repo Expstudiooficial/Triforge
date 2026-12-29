@@ -4,6 +4,11 @@
 #include <cmath>
 #include <iomanip>
 #include <locale>
+#include <map>
+#include <limits>
+#include <numeric>
+#include <unordered_map>
+#include <unordered_set>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -47,7 +52,12 @@ bool match(const Json& j,const Json& s) {
     if(auto any=s.find("anyOf")){for(auto& x:any->array)if(match(j,x))return true;return false;}
     auto ty=s.find("type");if(!ty)return false;
     if(ty->str=="null")return j.type==Json::Type::Null;
-    if(ty->str=="number")return j.isNumber()&&std::isfinite(j.number);
+    if(ty->str=="number"||ty->str=="integer"){
+        if(!j.isNumber()||!std::isfinite(j.number)||(ty->str=="integer"&&std::floor(j.number)!=j.number))return false;
+        if(auto p=s.find("minimum");p&&j.number<p->number)return false;
+        if(auto p=s.find("maximum");p&&j.number>p->number)return false;
+        return true;
+    }
     if(ty->str=="boolean")return j.isBool();
     if(ty->str=="string"){
         if(!j.isString()||j.str.find('\0')!=std::string::npos)return false;
@@ -57,7 +67,18 @@ bool match(const Json& j,const Json& s) {
         if(auto a=s.find("enum")){for(const auto& v:a->array)if(v.str==j.str)return true;return false;}
         return true;
     }
-    if(ty->str=="array"){if(!j.isArray()||j.array.size()!=3)return false;for(auto& v:j.array)if(!v.isNumber()||!std::isfinite(v.number))return false;return true;}
+    if(ty->str=="array"){
+        if(!j.isArray()||j.array.size()>128)return false;
+        if(auto p=s.find("minItems");p&&j.array.size()<p->number)return false;
+        if(auto p=s.find("maxItems");p&&j.array.size()>p->number)return false;
+        auto item=s.find("items");if(!item)return false;
+        std::set<std::string> seen;
+        for(auto& v:j.array){
+            if(!match(v,*item))return false;
+            if(auto u=s.find("uniqueItems");u&&u->boolean&&!seen.insert(jsonEncode(v)).second)return false;
+        }
+        return true;
+    }
     return false;
 }
 bool validArgs(const Json& args,const std::string& raw){
@@ -158,6 +179,7 @@ Tools::Tools(Document& d, Mode m,Approve a,Audit audit):doc_(d),mode_(m),approve
     enumField(&Components::physics,&Physics::collider,"physics_collider",{{ColliderKind::Box,"box"},{ColliderKind::Sphere,"sphere"},{ColliderKind::Capsule,"capsule"}});
     reg("mesh_kind_get","Read mesh kind without exposing its file path.",Risk::Read,{{"id",sid}},[get](auto& j){auto& mesh=get(j).components.mesh;require(bool(mesh),"Mesh absent");switch(mesh->kind){case MeshKind::Cube:return good("\"cube\"");case MeshKind::Plane:return good("\"plane\"");case MeshKind::Sphere:return good("\"sphere\"");case MeshKind::Gltf:return good("\"gltf\"");}return bad("Unknown mesh");});
     reg("mesh_primitive_set","Set mesh to a built-in primitive; never reads an arbitrary path.",Risk::Edit,{{"id",sid},{"value","{\"type\":\"string\",\"enum\":[\"cube\",\"plane\",\"sphere\"]}"}},[this,get](auto& j){auto& e=get(j);auto c=e.components;require(bool(c.mesh),"Mesh absent");auto s=str(value(j,"value"));c.mesh=Mesh{s=="cube"?MeshKind::Cube:s=="plane"?MeshKind::Plane:MeshKind::Sphere,{}};return doc_.setComponents(e.id,c)?good():bad("Mesh rejected");});
+#include "agent_tools_expansion.inc"
 }
 Result Tools::call(const std::string& name,const Json& args){
     auto it=std::find_if(entries_.begin(),entries_.end(),[&](const Entry& e){return e.desc.name==name;});

@@ -19,6 +19,7 @@ struct Workspace {
     Localization locale;
     UpdateResult updateResult;
     std::function<void()> checkUpdates;
+    std::function<void()> openAgentPanel;
     bool updatePrompt=false;
     std::array<char,512> pluginPath{};
     std::optional<PluginManifest> pluginCandidate;

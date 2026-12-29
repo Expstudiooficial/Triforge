@@ -16,6 +16,8 @@ class Session {
 public:
     explicit Session(std::filesystem::path workingFile);
     const ed::Document& document() const { return document_; }
+    // Trusted native owner-worker only; never exposed as a direct provider tool.
+    ed::Document& agentDocument() { return document_; }
     const ed::PreviewFrame& frame() const { return activeUltra_?ultraFrame_:viewport_.frame(); }
     std::uint64_t frameRevision() const { return displayRevision_; }
     int renderScale() const { return activeUltra_?ultraScale_:1; }

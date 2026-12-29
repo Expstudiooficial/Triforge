@@ -228,6 +228,24 @@ public final class MainActivity extends Activity {
         if(preview!=null)preview.setEnabled(!yes);
         if(!yes){boolean chosen=visibleSelection!=0;name.setEnabled(chosen);for(EditText field:channels)field.setEnabled(chosen);}
     }
+    interface MobileAgentTask { void run(long editorHandle) throws Exception; }
+    boolean runMobileAgent(MobileAgentTask task,Runnable complete){
+        if(busy||destroyed)return false;
+        setBusy(true);status.setText(R.string.remote_working);final int q=quality;
+        try{worker.execute(()->{
+            Update result=null;String error=null;
+            try{
+                if(handle==0)throw new IllegalStateException();
+                task.run(handle);result=capture(q);
+            }catch(Exception|LinkageError failure){error=getString(R.string.remote_failed);}
+            final Update update=result;final String failure=error;
+            runOnUiThread(()->{
+                if(destroyed){if(update!=null&&update.frame!=null)update.frame.recycle();return;}
+                if(update!=null)showUpdate(update);else{status.setText(failure);preview.setFrame(null,0);}
+                setBusy(false);complete.run();
+            });
+        });return true;}catch(RuntimeException failure){setBusy(false);return false;}
+    }
     private void request(Action action){if(!busy&&!destroyed)start(action,null);}
     private void start(Action action,byte[] initPath){
         setBusy(true);status.setText(getString(R.string.working));

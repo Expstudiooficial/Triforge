@@ -46,6 +46,7 @@ final class AgentPanel {
     private String approvedDestination=""; // UI thread only
     private volatile ProviderTransport activeTransport;
     private volatile boolean closing;
+    private RemoteAgentControls remote;
     private static final class Model {
         final String id,name;
         final String[] levels;
@@ -115,6 +116,36 @@ final class AgentPanel {
         prompt.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         prompt.setMinLines(3);prompt.setMaxLines(8);prompt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12000)});noPersistence(prompt);
         box.addView(prompt);
+        if(activity instanceof MainActivity){
+            remote=new RemoteAgentControls((MainActivity)activity,box,new RemoteAgentControls.Hooks(){
+                @Override public boolean ready(){return connected&&!busy&&!closed&&model()!=null;}
+                @Override public RemoteAgentControls.Settings settings(){
+                    Model current=model();if(current==null)return null;
+                    return new RemoteAgentControls.Settings(current.id,selectedEffort(),prompt.getText().toString(),approvedDestination);
+                }
+                @Override public void running(boolean running){
+                    busy=running;if(running)status.setText(R.string.remote_working);setControls();
+                }
+                @Override public byte[][] request(byte[] model,byte[] effort,byte[] prompt,int tokens,java.util.function.BooleanSupplier cancelled) throws Exception{
+                    if(closing||cancelled.getAsBoolean())return new byte[][]{utf8("error"),utf8("Cancelled")};
+                    java.util.concurrent.Future<byte[][]> task=worker.submit(()->{
+                        if(closing||cancelled.getAsBoolean()||session==0)return new byte[][]{utf8("error"),utf8("Cancelled")};
+                        ProviderTransport transport=new ProviderTransport(text(ProviderNative.destination(session)));
+                        activeTransport=transport;
+                        try{
+                            if(closing||cancelled.getAsBoolean()){transport.cancel();return new byte[][]{utf8("error"),utf8("Cancelled")};}
+                            return ProviderNative.text(session,transport,model,prompt,tokens,effort);
+                        }finally{activeTransport=null;transport.finish();}
+                    });
+                    try{return task.get(110,java.util.concurrent.TimeUnit.SECONDS);}
+                    catch(Exception failure){
+                        cancelNetwork();task.cancel(true);throw failure;
+                    }
+                }
+                @Override public void cancelNetwork(){ProviderTransport t=activeTransport;if(t!=null)t.cancel();}
+                @Override public void result(String message,String reply){if(!closed){status.setText(message);if(reply!=null)output.setText(reply);}}
+            });
+        }
         send=button(R.string.agent_send,this::confirmSend);box.addView(send);
         box.addView(label(R.string.agent_reply));output=label(R.string.agent_reply_empty);output.setTextIsSelectable(true);noPersistence(output);box.addView(output);
         ScrollView scroll=new ScrollView(activity);scroll.addView(box);
@@ -145,6 +176,7 @@ final class AgentPanel {
         Model model=model();
         efforts.setEnabled(!busy&&connected&&model!=null&&model.levels.length>0);
         prompt.setEnabled(!busy&&connected&&has);send.setEnabled(!busy&&connected&&has);
+        if(remote!=null)remote.refreshEnabled();
     }
     private Model model(){
         int at=models.getSelectedItemPosition();return at>=0&&at<catalog.size()?catalog.get(at):null;
@@ -298,6 +330,7 @@ final class AgentPanel {
     }
     void close(){
         if(closed)return;closed=true;closing=true;
+        if(remote!=null)remote.close();
         eraseKey();if(prompt!=null)prompt.getText().clear();if(output!=null)output.setText("");
         catalog.clear();ProviderTransport transport=activeTransport;if(transport!=null)transport.cancel();
         try{worker.execute(this::closeNative);}finally{worker.shutdown();}

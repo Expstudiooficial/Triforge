@@ -15,6 +15,10 @@ def providerDir = providers.gradleProperty('triforgeProviderDir')
     .map { file(it).absolutePath }
     .orElse(new File(rootDir, '../../agent/providers').canonicalPath)
 
+def loopDir = providers.gradleProperty('triforgeLoopDir')
+    .map { file(it).absolutePath }
+    .orElse(new File(rootDir, '../../agent/loop').canonicalPath)
+
 android {
     namespace 'com.expstudio.triforge'
     compileSdk 35
@@ -33,6 +37,7 @@ android {
                           "-DTRIFORGE_EDITOR_DIR=${editorDir.get()}",
                           "-DTRIFORGE_ULTRA_DIR=${ultraDir.get()}",
                           "-DTRIFORGE_PROVIDER_DIR=${providerDir.get()}",
+                          "-DTRIFORGE_LOOP_DIR=${loopDir.get()}",
                           '-DANDROID_STL=c++_shared'
                 targets 'triforge_android'
             }

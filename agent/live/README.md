@@ -1,11 +1,11 @@
 # Live TriForge local MCP bridge
-Exp_studio TriForge, Windows live-editor integration. This is separate from the isolated triforge_mcp process. The proxy uses its stdio JSON-RPC protocol to call the actual GUI Document through one local Win32 named pipe. It shares the 89 registered document operations rather than duplicating scene code.
+Exp_studio TriForge, Windows live-editor integration. This is separate from the isolated triforge_mcp process. The proxy uses its stdio JSON-RPC protocol to call the actual GUI Document through one local Win32 named pipe. It shares the 154 registered document operations rather than duplicating scene code.
 
 ## Use the Windows integration
 
 The Windows target includes the local panel and a separate `triforge_mcp_live.exe` proxy. Build the project from the root as described in the main README.
 
-The panel begins closed/collapsed and disabled. Expand Local AI / MCP in the Windows editor, click Enable local MCP, and copy the displayed endpoint. Select a permission mode from the same panel. Ask is default. Full Power requires a local user confirmation. To configure a trusted local MCP client, JSON-escape the copied endpoint. For example (replace the example pipe identifier and exe path):
+The panel begins hidden and disabled. Click AI / MCP on the Windows editor toolbar, then click Enable local MCP, and copy the displayed endpoint. Select a permission mode from the same panel. Closing the panel disables the pipe. Ask is default. Full Power requires a local user confirmation. To configure a trusted local MCP client, JSON-escape the copied endpoint. For example (replace the example pipe identifier and exe path):
 
     {"mcpServers":{"triforge-live":{"command":"C:/TriForge/triforge_mcp_live.exe","args":["--connect","\\\\.\\pipe\\TriForge-00000000000000000000000000000000"]}}}
 
@@ -23,4 +23,4 @@ Include triforge_mcp_live.exe alongside the editor when building Windows artifac
 ## Build and verification
 Linux direct C++20 g++ -Wall -Wextra -Wpedantic against the actual TriForge editor document and runtime parser: portable live_bridge_tests passed, including Ask approval on the owner thread, Auto and Full Power mode checks, busy gate, actual document edits, true undo, cancellation without late execution and shutdown.
 
-Published root CMake should include triforge_live_agent_tests on all platforms. Windows builds additionally compile triforge_mcp_live, triforge_live_agent_panel and triforge_live_pipe_tests. The latter is a no-GUI native Win32 pipe smoke using a real editor Document. A real Windows GUI/IPC build and test are required before promising shipped live MCP support; these could not be run in the current Linux-only environment (no Windows SDK/cross-compiler).
+Published root CMake should include triforge_live_agent_tests on all platforms. Windows builds additionally compile triforge_mcp_live, triforge_live_agent_panel and triforge_live_pipe_tests. The latter is a no-GUI native Win32 pipe smoke using a real editor Document. Public GitHub Actions run 52604036858 verified the Windows native pipe test and editor create/undo window smoke. Interactive panel verification on a user PC remains separate.

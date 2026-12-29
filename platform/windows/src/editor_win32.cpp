@@ -263,11 +263,12 @@ int main(int argc,char** argv){
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"TriForgeEditorWin32";
     if(!RegisterClassExW(&wc)){std::cerr<<"Could not register Win32 window\n";return 3;}
     Window window;RECT rect{0,0,1280,800};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-    window.handle=CreateWindowExW(0,wc.lpszClassName,L"TriForge Editor",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
+    window.handle=CreateWindowExW(0,wc.lpszClassName,L"TriForge Editor | Exp_studio",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
         CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,wc.hInstance,&state);
     if(!window.handle){std::cerr<<"Could not create native Win32 window\n";return 3;}
     #ifdef TRIFORGE_HAS_LIVE_AGENT
     triforge::agent::LocalAgentPanel localAgent(ws,window.handle);
+    ws.openAgentPanel=[&](){localAgent.show();};
 #endif
     auto& platform=ImGui::GetPlatformIO();
     platform.Platform_ClipboardUserData=&state;

@@ -10,7 +10,7 @@ Exp_studio mobile editor, built with the Android SDK and TriForge's real C++20 a
 - Drag to orbit and pinch to zoom. CPU preview runs on a single native worker, never on the main UI thread. Picking is tied to the exact rendered frame revision.
 - Draft 320×240, Balanced 640×480, High 960×720 and opt-in Ultra 800×600. Ultra calls the shared renderer extension with 2× spatial supersampling (4 shaded samples per output pixel), gamma-aware resolve, PBR, sky, shadows and bloom. The mobile target cap is 1,920,000 internal rendered pixels, not a whole-app memory limit. This is a genuine CPU quality upgrade, not a Vulkan GPU or Unreal parity claim.
 - Safe app-private project autosave on edits; restore after closing/reopening. User-mediated Android document picker for project imports/exports. Export before replacing a working scene. An unreadable autosave is preserved rather than silently erased; the original is quarantined if the user chooses a new scene or imports a replacement.
-- Import limit: 4 MiB and 1,024 entities. External glTF assets are deliberately not resolved by the current preview bridge. No storage or network permissions requested.
+- Import limit: 4 MiB and 1,024 entities. External glTF assets are deliberately not resolved by the current preview bridge. No broad storage permission; network access is for explicitly approved BYOK provider requests.
 
 ## Build
 
@@ -42,4 +42,4 @@ javac -d build-mobile-host/java \
 java -Djava.library.path="$PWD/build-mobile-host" -cp build-mobile-host/java com.expstudio.triforge.JniSmoke
 ```
 
-For device verification: install the debug APK on a compatible ARM64 Android device or x86_64 emulator; launch, create a cube, apply transform, select it by viewport, choose Ultra and compare frames, undo, close/reopen, export and re-import. Verify project persistence across a same-signature update. Capture frame time and thermal behavior on real hardware before any performance claim. The optional [BYOK AI panel](AGENT-PANEL.md) connects to a user-approved provider and discovers models; its one-turn text mode is distinct from the pending live multi-step mobile tool loop. Hardware GPU rendering, plugin packaging and production updater remain separate future integrations.
+For device verification: install the debug APK on a compatible ARM64 Android device or x86_64 emulator; launch, create a cube, apply transform, select it by viewport, choose Ultra and compare frames, undo, close/reopen, export and re-import. Verify project persistence across a same-signature update. Capture frame time and thermal behavior on real hardware before any performance claim. The optional [BYOK AI panel](AGENT-PANEL.md) connects to a user-approved provider and discovers models; its one-turn text mode is distinct from the opt-in [scoped live mobile tool loop](MOBILE-AGENT-TOOLS.md). Hardware GPU rendering, plugin packaging and production updater remain separate future integrations.

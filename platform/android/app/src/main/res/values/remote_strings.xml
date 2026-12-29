@@ -1,0 +1,29 @@
+<resources>
+    <string name="remote_heading">Scoped editor agent</string>
+    <string name="remote_scope_notice">Optional live scene edits. Choose permissions and tool groups. Only new entities from this run, or the explicitly selected entity, are accessible. No existing entity names, file contents or bulk scene export are sent.</string>
+    <string name="remote_ask">Ask · confirm every edit</string>
+    <string name="remote_auto">Auto · scoped edits, no destructive calls</string>
+    <string name="remote_full">Full Power · selected scene scope only</string>
+    <string name="remote_summary">Scene count and undo state</string>
+    <string name="remote_create">Create primitives, camera and lights</string>
+    <string name="remote_transform">Read and edit local transforms</string>
+    <string name="remote_materials">Read and edit numeric material properties</string>
+    <string name="remote_selected">Also allow the currently selected entity</string>
+    <string name="remote_delete">Delete new entities from this run (undoable)</string>
+    <string name="remote_run">Run editor agent</string>
+    <string name="remote_cancel">Cancel run</string>
+    <string name="remote_invalid">Choose at least one tool group and enter a short project goal.</string>
+    <string name="remote_confirm">Allow remote editor agent?</string>
+    <string name="remote_disclosure">Destination: %1$s\nModel: %2$s\nPermissions: %3$s\n\nSelected capabilities:\n%4$s\nOnly the goal, tool descriptors, approved IDs and numeric results leave the device. Up to 8 model requests and 6 tool calls; provider charges may apply. Successful edits are saved and can be undone. No full filesystem or host access.</string>
+    <string name="remote_failed">Editor agent stopped or failed.</string>
+    <string name="remote_result_counts">Model turns: %1$s · Successful tools: %2$s · Edits: %3$s · Admitted tools: %4$s</string>
+    <string name="remote_cancelled">Cancelled. Completed edits stay in the normal undo history.</string>
+    <string name="remote_audit">Verified local tool audit</string>
+    <string name="remote_model_message">Run message (model text is untrusted)</string>
+    <string name="remote_risk_destructive">Destructive scene edit</string>
+    <string name="remote_risk_edit">Scene edit</string>
+    <string name="remote_approve_title">Approve this one tool call?</string>
+    <string name="remote_deny">Deny</string>
+    <string name="remote_approve">Approve once</string>
+    <string name="remote_working">Editor agent running…</string>
+</resources>

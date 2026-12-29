@@ -1,7 +1,7 @@
 <resources>
     <string name="agent_open">AI asistent</string>
     <string name="agent_title">TriForge AI · Vlastní API klíč</string>
-    <string name="agent_notice">Volitelný textový asistent od poskytovatele. Scéna, soubory ani data editoru se neodesílají. Odpovědi se pouze zobrazují; spouštění nástrojů není povoleno. Poskytovatel může účtovat poplatky.</string>
+    <string name="agent_notice">Volitelný textový asistent od poskytovatele. Samotné textové požadavky nesdílejí data projektu. Samostatný AI agent editoru vyžaduje výslovné povolení a výběr nástrojů. Poskytovatel může účtovat poplatky.</string>
     <string name="agent_provider">Poskytovatel</string>
     <string name="agent_custom">Kompatibilní HTTPS API</string>
     <string name="agent_destination_none">Žádný poskytovatel není připojen</string>

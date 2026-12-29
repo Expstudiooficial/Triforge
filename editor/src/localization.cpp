@@ -8,7 +8,7 @@ namespace {
 using Entries=std::unordered_map<std::string,std::string>;
 const Entries& slovak(){
     static const Entries values={
-        {"Ready","Pripravené"},{"Editor / M1","Editor / M1"},{"objects","objektov"},
+        {"Ready","Pripravené"},{"Editor","Editor"},{"AI / MCP","AI / MCP"},{"objects","objektov"},
         {"Unsaved changes","Neuložené zmeny"},{"Language","Jazyk"},{"+ Cube","+ Kocka"},
         {"+ Empty","+ Prázdny"},{"Undo","Späť"},{"Redo","Znova"},{"Duplicate","Duplikovať"},
         {"Delete","Odstrániť"},{"Play","Spustiť"},{"Gizmos","Ovládače"},{"Move","Posun"},
@@ -33,7 +33,7 @@ const Entries& slovak(){
         {"Material Studio","Štúdio materiálov"},{"Load Material Studio?","Načítať štúdio materiálov?"},
         {"Discard unsaved changes and load Material Studio?","Zahodiť neuložené zmeny a načítať štúdio materiálov?"},
         {"Replace the current document with Material Studio?","Nahradiť aktuálny dokument štúdiom materiálov?"},
-        {"Load demo","Načítať ukážku"},{"Cancel","Zrušiť"},{"Save","Uložiť"},{"Load","Načítať"},
+        {"Load scene","Načítať scénu"},{"Cancel","Zrušiť"},{"Save","Uložiť"},{"Load","Načítať"},
         {"Discard unsaved changes?","Zahodiť neuložené zmeny?"},
         {"Loading a project will replace unsaved changes.","Načítanie projektu nahradí neuložené zmeny."},
         {"Discard and load","Zahodiť a načítať"},{"Export scene","Exportovať scénu"},{"CONSOLE","KONZOLA"},

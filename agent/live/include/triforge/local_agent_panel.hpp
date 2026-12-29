@@ -17,6 +17,7 @@ public:
     ~LocalAgentPanel();
     void pump();
     void draw();
+    void show() noexcept { visible_=true; }
 private:
     void start();
     void stop();
@@ -26,7 +27,7 @@ private:
     std::unique_ptr<LiveBridge> bridge_;
     std::unique_ptr<LocalPipe> pipe_;
     Mode mode_=Mode::Ask;
-    bool popupOpen_=false;
+    bool popupOpen_=false,visible_=false;
     std::string status_="Disabled by default";
     std::deque<std::string> audit_;
 };

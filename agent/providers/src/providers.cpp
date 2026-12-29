@@ -176,6 +176,7 @@ Response Session::perform(const Transport& transport,const Request& req) const {
     if(!configured() || !transport || !req.url.starts_with(base_+"/")) return {};
     try {
         auto secret=std::string_view(key_.data(),key_.size());
+        if(req.url.find(secret)!=std::string::npos||req.body.find(secret)!=std::string::npos)return {};
         auto response=transport(req,secret);
         if(response.body.find(secret)!=std::string::npos) {
             wipe(response.body.data(),response.body.size());
@@ -210,6 +211,7 @@ Catalog Session::refresh(const Transport& transport) {
         auto parsed=engine::parseJson(r.body);
         if(!parsed.ok || !parsed.value.isObject() || !uniqueKeys(parsed.value)) return {false,"Invalid provider catalog JSON",{}};
         const auto& root=parsed.value;
+        const std::string_view secret(key_.data(),key_.size());
         const auto* arr=root.find(provider_==Provider::Gemini?"models":"data");
         if(!arr || !arr->isArray()) return {false,"Invalid provider catalog schema",{}};
         for(const auto& item:arr->array) {
@@ -221,6 +223,7 @@ Catalog Session::refresh(const Transport& transport) {
             if(models.size()>MaxModels) return {false,"Provider catalog exceeded model limit",{}};
             m.displayName=value(&item,provider_==Provider::Gemini?"displayName":"display_name");
             if(!validText(m.displayName,512)) m.displayName=m.id;
+            if(m.id.find(secret)!=std::string::npos||m.displayName.find(secret)!=std::string::npos)return {false,"Provider catalog contained credential material",{}};
             if(provider_==Provider::Gemini) {
                 if(const auto* methods=item.find("supportedGenerationMethods");methods&&methods->isArray())
                     for(const auto& method:methods->array)
@@ -237,7 +240,7 @@ Catalog Session::refresh(const Transport& transport) {
         if(cursor.empty()) {
             catalog_=out.models;out.ok=true;return out;
         }
-        if(!validText(cursor,4096)||!cursors.insert(cursor).second)
+        if(cursor.find(secret)!=std::string::npos||!validText(cursor,4096)||!cursors.insert(cursor).second)
             return {false,"Invalid or repeated pagination cursor",{}};
     }
     return {false,"Provider catalog exceeded pagination limit",{}};
@@ -281,6 +284,8 @@ TextResult Session::sendText(const Transport& transport,std::string_view id,std:
     if(!configured()) return {false,{},"Provider key is not configured"};
     const auto it=std::find_if(catalog_.begin(),catalog_.end(),[&](const Model& m){return m.id==id;});
     if(it==catalog_.end()) return {false,{},"Select a model from a successful refresh"};
+    const std::string_view secret(key_.data(),key_.size());
+    if(prompt.find(secret)!=std::string_view::npos)return {false,{},"Prompt contains the session credential; not sent"};
     if(prompt.empty() || prompt.size()>128*1024 || tokens==0 || tokens>128000)
         return {false,{},"Invalid prompt or output limit"};
     if(!effort.empty() && std::find(it->reasoningLevels.begin(),it->reasoningLevels.end(),effort)==it->reasoningLevels.end())
@@ -323,6 +328,7 @@ TextResult Session::sendText(const Transport& transport,std::string_view id,std:
         }
     }
     if(!ok||out.empty()) return {false,{},"Provider did not return a complete text response"};
+    if(out.find(secret)!=std::string::npos){wipe(out.data(),out.size());return {false,{},"Provider response contained credential material"};}
     return {true,std::move(out),{}};
 }
 } // namespace triforge::providers

@@ -38,6 +38,9 @@ public:
     bool setTransform(EntityId, const Transform&);
     bool setComponents(EntityId, const Components&);
     bool updateProperties(EntityId, std::string name, const Transform&, const Components&);
+    // Atomic bounded property-only batch; parent/ID changes are rejected.
+    // One undo snapshot for all changes, selection and IDs remain unchanged.
+    bool updatePropertiesBatch(const std::vector<Entity>& changes);
     bool reparent(EntityId, std::optional<EntityId>);
     bool eraseSubtree(EntityId);
     std::optional<EntityId> duplicateSubtree(EntityId);

@@ -29,4 +29,7 @@ This executable owns a separate, initially empty in-memory Document. It can seri
 The target of 300+ useful operations requires actual runtime, render, project asset and editor integrations. Do not inflate counts with placeholders or advertise unimplemented functionality. This module is independently testable; Windows and Android device/GUI integration remain release gates.
 
 ## Verification
-Linux g++ -std=c++20 -Wall -Wextra -Wpedantic: library, document test and MCP stdio executable compiled against actual editor/runtime sources. Native registry test passed with 89 registered tools and validated edits, component validation, mode enforcement, audit, undo and scene export. Python stdio smoke completed initialize, list, create, transform, read, blocked deletion and export. Windows executable and Android host not yet verified.
+Linux g++ -std=c++20 -Wall -Wextra -Wpedantic: library, document test and MCP stdio executable compiled against actual editor/runtime sources. Native registry test passed with 154 registered tools and validated edits, component validation, mode enforcement, audit, undo and scene export. Python stdio smoke completed initialize, list, create, transform, read, blocked deletion and export. Windows executable and Android host not yet verified.
+
+## Expanded editor operations
+The registry now contains 154 verified, distinct operations: hierarchy queries, component filters, relative transforms and material presets; validated atomic camera, light and physics edits; and 18 bounded atomic batch operations. A batch validates all edits before committing; one success produces a single undo record, and rejected batches leave the scene unchanged. Native registry and MCP subprocess expansion regressions are in the test suite.

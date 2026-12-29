@@ -114,6 +114,8 @@ void adverse() {
     Session s(Provider::OpenAI,key);
     auto api=[&](const Request&,std::string_view){return response(R"({"data":[{"id":"known"}]})");};
     check(s.refresh(api).ok);
+    int leakedCalls=0;auto rejectLeak=[&](const Request&,std::string_view){++leakedCalls;return response("{}");};
+    check(!s.sendText(rejectLeak,"known","please include "+key,12).ok&&leakedCalls==0);
     for(const auto& body:{std::string("{}"),std::string("not json"),std::string(R"({"data":[{"id":"a","id":"b"}]})"),std::string(R"({"data":[{"id":""}]})"),std::string(4*1024*1024+1,'a')}) {
         auto bad=[&](const Request&,std::string_view){return response(body);};
         check(!s.refresh(bad).ok);
@@ -129,6 +131,14 @@ void adverse() {
     check(!s.refresh(throwing).ok);
     auto echo=[&](const Request&,std::string_view){return response("{\"data\":[{\"id\":\""+key+"\"}]}");};
     check(!s.refresh(echo).ok);
+    const std::string quotedKey="synthetic\"secret";
+    Session quoted(Provider::OpenAI,quotedKey);
+    check(quoted.refresh(api).ok);
+    check(!quoted.sendText(rejectLeak,"known","please include "+quotedKey,12).ok&&leakedCalls==0);
+    auto escapedEcho=[](const Request&,std::string_view){return response(R"({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"synthetic\"secret"}]}]})");};
+    check(!quoted.sendText(escapedEcho,"known","hello",12).ok);
+    auto escapedCatalog=[](const Request&,std::string_view){return response(R"({"data":[{"id":"known","display_name":"synthetic\"secret"}]})");};
+    check(!quoted.refresh(escapedCatalog).ok);
 }
 }
 int main() {

@@ -482,7 +482,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
     auto* vp=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->WorkPos);ImGui::SetNextWindowSize(vp->WorkSize);
     ImGui::Begin("TriForge Workspace",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImGui::TextColored(ImVec4(.88f,.92f,.98f,1),"TRIFORGE");ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text("Editor / M1"));
+    ImGui::TextColored(ImVec4(.88f,.92f,.98f,1),"TRIFORGE");ImGui::SameLine();ImGui::TextDisabled("Exp_studio");ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text("Editor"));
     ImGui::SameLine();ImGui::TextDisabled("%zu %s",w.document.entities().size(),w.locale.text("objects"));
     if(w.unsaved()){ImGui::SameLine();ImGui::TextColored(ImVec4(1,.74f,.35f,1),"%s",w.locale.text("Unsaved changes"));}
     auto languages=w.locale.languages();
@@ -578,6 +578,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         if(ImGui::Button(w.locale.label("Close").c_str())){w.pluginCandidate.reset();ImGui::CloseCurrentPopup();}
         info.closePluginButton=bounds();ImGui::EndPopup();
     }
+    if(w.openAgentPanel){ImGui::SameLine();if(ImGui::Button(w.locale.label("AI / MCP").c_str()))w.openAgentPanel();}
     ImGui::BeginDisabled(w.previewActive);
     if(ImGui::Button(w.locale.label("+ Cube").c_str()))makeCube(w);
     info.addCube=bounds();ImGui::SameLine();
@@ -643,7 +644,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
     info.materialStudio=bounds();
     if(ImGui::BeginPopupModal(w.locale.label("Load Material Studio?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text(w.unsaved()?"Discard unsaved changes and load Material Studio?":"Replace the current document with Material Studio?"));
-        if(ImGui::Button(w.locale.label("Load demo").c_str())){
+        if(ImGui::Button(w.locale.label("Load scene").c_str())){
             w.document=makeMaterialStudio();w.inspectorSource.reset();w.inspectorDraft.reset();
             w.gizmoDrag.reset();w.status="Material Studio loaded (unsaved)";ImGui::CloseCurrentPopup();
         }
@@ -656,7 +657,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
     info.neonStudio=bounds();
     if(ImGui::BeginPopupModal(w.locale.label("Load Neon Studio?").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
         ImGui::TextUnformatted(w.locale.text(w.unsaved()?"Discard unsaved changes and load Neon Studio?":"Replace the current document with Neon Studio?"));
-        if(ImGui::Button(w.locale.label("Load demo").c_str())){
+        if(ImGui::Button(w.locale.label("Load scene").c_str())){
             w.document=makeNeonStudio();w.inspectorSource.reset();w.inspectorDraft.reset();w.gizmoDrag.reset();
             w.previewQuality=PreviewQuality::Balanced;w.previewPost={};w.previewPost.bloom=true;w.previewPost.fxaa=true;w.previewPost.vignette=.25f;
             if(w.editorCamera){w.editorCamera=OrbitCamera{};w.editorCamera->target={0,1,0};w.editorCamera->yawDegrees=0;w.editorCamera->pitchDegrees=8;w.editorCamera->distance=6;}

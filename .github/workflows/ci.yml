@@ -109,3 +109,55 @@ jobs:
           name: triforge-android-ci-debug
           path: platform/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Host smoke fixture tests
+        run: python3 -m unittest discover -s platform/android-smoke -p 'test_*.py'
+      - name: Android emulator app smoke (disposable runner)
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android-smoke]')
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ]; then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' -print | sort | tail -n 1)"
+          fi
+          test -x "$manager"
+          image='system-images;android-35;google_apis;x86_64'
+          "$manager" --sdk_root="$sdk" --install 'platform-tools' 'emulator' "$image"
+          avdmanager="$(dirname "$manager")/avdmanager"
+          test -x "$avdmanager"
+          export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
+          test -c /dev/kvm || { echo "::error::This runner lacks /dev/kvm"; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            # This job's hosted VM is disposable. Grant only its runner user access.
+            sudo chown "$(id -u):$(id -g)" /dev/kvm
+            sudo chmod u+rw /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          emulator -accel-check
+          printf 'no\n' | "$avdmanager" create avd --name triforge-smoke --package "$image" --device pixel_2 --force
+          mkdir -p artifacts/android-smoke
+          adb start-server
+          emulator -avd triforge-smoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on -memory 3072 > artifacts/android-smoke/emulator.log 2>&1 &
+          emu_pid=$!
+          cleanup() {
+            timeout 10s adb -s emulator-5554 emu kill || true
+            kill "$emu_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          python3 platform/android-smoke/android_emulator_smoke.py \
+            --apk platform/android/app/build/outputs/apk/debug/app-debug.apk \
+            --serial emulator-5554 --disposable-emulator \
+            --output artifacts/android-smoke --timeout 900 --ultra
+      - name: Upload emulator smoke evidence
+        if: always() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android-smoke]'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-android-emulator-smoke
+          path: artifacts/android-smoke/
+          if-no-files-found: warn

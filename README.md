@@ -40,8 +40,8 @@ Hardware GPU, graphics parity, actual smartphone performance, native-window beha
 
 ### AI tools
 
-- [Local MCP and agent tool registry](agent/tools/README.md): 89 implemented editor-scoped tools and Ask, Auto, Full Power policies. The isolated MCP CLI remains available; [Windows live editor MCP](agent/live/README.md) adds an opt-in current-user-only local bridge and trusted in-editor permission panel. Native IPC and window interaction need verification.
-- [Bring-your-own-key provider core](agent/providers/README.md): authenticated catalog requests for supported provider APIs, verified model-specific reasoning choices, session-only secrets and bounded HTTPS transport. No API keys committed. The [bounded editor agent loop](agent/loop/README.md) connects provider text envelopes to the real tool registry with owner-selected permissions and disclosure gates. The [Android BYOK panel](platform/android/AGENT-PANEL.md) provides actual catalog discovery and one-turn model inference from user-supplied keys. Wiring the bounded multi-step tool loop to that mobile panel, real device/API-account validation, and vendor-native function schemas remain upcoming.
+- [Local MCP and agent tool registry](agent/tools/README.md): 154 implemented editor-scoped tools and Ask, Auto, Full Power policies. The isolated MCP CLI remains available; [Windows live editor MCP](agent/live/README.md) adds an opt-in current-user-only local bridge and trusted in-editor permission panel. Native pipe and standalone window smoke passed on GitHub’s Windows runner; interactive live panel on a user PC is a separate check.
+- [Bring-your-own-key provider core](agent/providers/README.md): authenticated catalog requests for supported provider APIs, verified model-specific reasoning choices, session-only secrets and bounded HTTPS transport. No API keys committed. The [bounded editor agent loop](agent/loop/README.md) connects provider text envelopes to the real tool registry with owner-selected permissions and disclosure gates. The [Android BYOK panel](platform/android/AGENT-PANEL.md) provides actual catalog discovery and one-turn model inference from user-supplied keys. The [mobile scoped editor agent](platform/android/MOBILE-AGENT-TOOLS.md) integrates the loop into the app with up to 27 explicitly admitted operations and Ask, Auto, and scoped Full Power modes. Real device/API-account validation and vendor-native function schemas remain upcoming.
 
 ## Documentation
 
@@ -56,7 +56,7 @@ Hardware GPU, graphics parity, actual smartphone performance, native-window beha
 
 ## Development direction
 
-Native GPU rendering on Windows and mobile, improved Ultra rendering performance and lighting, 300+ genuinely implemented editor/runtime tools, additional live GUI MCP capabilities, built-in mobile agents, and signed update delivery are active development goals, not features claimed complete.
+Native GPU rendering on Windows and mobile, improved Ultra rendering performance and lighting, 300+ genuinely implemented editor/runtime tools, additional live GUI MCP capabilities, deeper built-in mobile agents, and signed update delivery are active development goals, not features claimed complete.
 
 ## License
 

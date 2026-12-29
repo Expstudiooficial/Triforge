@@ -45,13 +45,14 @@ void LocalAgentPanel::stop(){
 }
 void LocalAgentPanel::pump(){if(pipe_&&pipe_->started()&&bridge_)bridge_->pump(1);}
 void LocalAgentPanel::draw(){
+    if(!visible_)return;
     popupOpen_=ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel);
     ImGui::SetNextWindowSize(ImVec2(480,380),ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(35,90),ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowCollapsed(true,ImGuiCond_FirstUseEver);
+    
     const bool running=pipe_&&pipe_->started();
     const char* title=running?"Local AI / MCP [enabled]###TriForgeLocalMcp":"Local AI / MCP [off]###TriForgeLocalMcp";
-    if(ImGui::Begin(title)){
+    if(ImGui::Begin(title,&visible_)){
         ImGui::TextWrapped("Enable only on this computer for a local AI client you trust. Same-account processes with the endpoint can connect. No network listener.");
         ImGui::TextUnformatted(status_.c_str());
         if(!running){
@@ -78,6 +79,7 @@ void LocalAgentPanel::draw(){
         for(auto& line:audit_)ImGui::TextUnformatted(line.c_str());
     }
     ImGui::End();
+    if(!visible_)stop();
 }
 }
 #endif

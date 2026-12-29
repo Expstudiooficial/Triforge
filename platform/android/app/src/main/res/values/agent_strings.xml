@@ -1,7 +1,7 @@
 <resources>
     <string name="agent_open">AI assistant</string>
     <string name="agent_title">TriForge AI · Bring your own key</string>
-    <string name="agent_notice">Optional provider-powered text assistant. No scene, files or editor data are shared. Replies are display-only; tool execution is not enabled. The provider may charge for inference.</string>
+    <string name="agent_notice">Optional provider-powered text assistant. Typed text prompts share no project data. The separate scoped editor agent requires explicit enable and a tool allowlist. Provider inference may incur charges.</string>
     <string name="agent_provider">Provider</string>
     <string name="agent_custom">Compatible HTTPS API</string>
     <string name="agent_destination_none">No provider connected</string>

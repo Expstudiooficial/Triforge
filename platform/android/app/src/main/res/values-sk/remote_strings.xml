@@ -1,0 +1,29 @@
+<resources>
+    <string name="remote_heading">AI agent editora s obmedzeným rozsahom</string>
+    <string name="remote_scope_notice">Voliteľné úpravy živej scény. Vyber oprávnenia a skupiny nástrojov. Prístup má len k novým objektom tejto relácie alebo výslovne vybranému objektu. Názvy existujúcich objektov, súbory ani celá scéna sa neodosielajú.</string>
+    <string name="remote_ask">Ask · potvrď každú úpravu</string>
+    <string name="remote_auto">Auto · obmedzené úpravy bez mazania</string>
+    <string name="remote_full">Full Power · iba povolený rozsah scény</string>
+    <string name="remote_summary">Počet objektov a stav histórie</string>
+    <string name="remote_create">Vytvárať primitíva, kamery a svetlá</string>
+    <string name="remote_transform">Načítať a upravovať lokálne transformácie</string>
+    <string name="remote_materials">Načítať a upravovať číselné vlastnosti materiálov</string>
+    <string name="remote_selected">Povoliť aj aktuálne vybraný objekt</string>
+    <string name="remote_delete">Mazať nové objekty tejto relácie (vratné)</string>
+    <string name="remote_run">Spustiť AI agenta</string>
+    <string name="remote_cancel">Zrušiť beh</string>
+    <string name="remote_invalid">Vyber aspoň jednu skupinu nástrojov a zadaj krátky cieľ projektu.</string>
+    <string name="remote_confirm">Povoliť vzdialeného AI agenta?</string>
+    <string name="remote_disclosure">Cieľ: %1$s\nModel: %2$s\nOprávnenia: %3$s\n\nVybrané možnosti:\n%4$s\nOdošle sa iba cieľ, popis nástrojov, povolené identifikátory a číselné výsledky. Najviac 8 požiadaviek na model a 6 volaní nástrojov; poskytovateľ môže účtovať poplatky. Úspešné úpravy sa uložia a dajú sa vrátiť. Bez plného prístupu k systému či súborom.</string>
+    <string name="remote_failed">AI agent zastavený alebo zlyhal.</string>
+    <string name="remote_result_counts">Požiadavky: %1$s · Úspešné nástroje: %2$s · Úpravy: %3$s · Povolené nástroje: %4$s</string>
+    <string name="remote_cancelled">Zrušené. Dokončené úpravy ostávajú v histórii.</string>
+    <string name="remote_audit">Overený lokálny záznam nástrojov</string>
+    <string name="remote_model_message">Správa agenta (text modelu sa nepovažuje za dôkaz)</string>
+    <string name="remote_risk_destructive">Deštruktívna úprava scény</string>
+    <string name="remote_risk_edit">Úprava scény</string>
+    <string name="remote_approve_title">Povoliť toto jedno volanie nástroja?</string>
+    <string name="remote_deny">Zamietnuť</string>
+    <string name="remote_approve">Povoliť raz</string>
+    <string name="remote_working">AI agent pracuje…</string>
+</resources>
