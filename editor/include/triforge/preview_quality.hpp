@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <cmath>
 namespace triforge::editor {
-enum class PreviewQuality { Draft, Balanced, High, Auto };
+enum class PreviewQuality { Draft, Balanced, High, Auto, Ultra };
 struct PostEffects {
     bool bloom=false,fxaa=false;
     float bloomThreshold=1,bloomIntensity=.6f,vignette=0,saturation=1,contrast=1;
@@ -21,6 +21,7 @@ struct PreviewRenderOptions {
     int shadowMapSize=1024;
     float exposure=.85f;
     PostEffects post;
+    bool ultra=false;
     bool operator==(const PreviewRenderOptions&) const=default;
     bool valid() const{
         return std::isfinite(exposure)&&exposure>=.2f&&exposure<=2.f&&
@@ -32,6 +33,7 @@ inline QualityProfile qualityProfile(PreviewQuality quality,float exposure=.85f,
     switch(quality){
         case PreviewQuality::Draft:return {320,240,{false,false,false,256,exposure,{}}};
         case PreviewQuality::High:return {960,720,{true,true,true,1024,exposure,effects}};
+        case PreviewQuality::Ultra:return {960,720,{true,true,true,1024,exposure,effects,true}};
         default:return {640,480,{true,true,true,1024,exposure,effects}};
     }
 }
@@ -42,5 +44,6 @@ struct PreviewDiagnostics {
     bool shadowsRendered=false,cacheHit=false;
     std::uint64_t revision=0;
     bool postApplied=false,hdrTarget=false,directOpenGl=false;
+    int ultraScale=0;
 };
 }

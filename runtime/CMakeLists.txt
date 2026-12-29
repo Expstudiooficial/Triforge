@@ -12,7 +12,9 @@ endif()
 # Optional X11 native window backend. Headless always builds; without X11
 # the X11 backend is a stub that refuses honestly. OpenGL/GLX is dlopened
 # at runtime (no GL link dependency), Vulkan loader likewise.
-find_package(X11 QUIET)
+if(NOT ANDROID AND NOT WIN32)
+  find_package(X11 QUIET)
+endif()
 if(X11_FOUND)
   message(STATUS "TriForge: X11 found (${X11_LIBRARIES}), native window + GLX renderer enabled")
   set(TRIFORGE_X11_SOURCE src/X11Window.cpp)

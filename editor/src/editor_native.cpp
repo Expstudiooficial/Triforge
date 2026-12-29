@@ -110,6 +110,9 @@ int main(int argc,char** argv){
         syncPreview();
     };
     ws.cameraNavigationAvailable=true;ws.qualityAvailable=true;ws.directAvailable=true;ws.directEnabled=directRequested;
+#ifdef TRIFORGE_HAS_ULTRA
+    ws.ultraAvailable=true;
+#endif
 #ifdef TRIFORGE_HAS_ADAPTIVE_QUALITY
     ws.adaptiveAvailable=true;triforge::runtime::AdaptiveQuality adaptive;
     bool wasAuto=false,autoDirect=false;
@@ -190,7 +193,7 @@ int main(int argc,char** argv){
                 ws.viewportPick={};ws.viewportGizmo={};ws.viewportFocus={};
             }
         }else{
-            if(ws.directEnabled){
+            if(ws.directEnabled&&!profile.rendering.ultra){
                 auto backend=[&](const engine::Scene& scene,engine::Entity camera,int w,int h,const engine::RenderSettings& settings){
                     return host.renderSceneToTexture(scene,camera,w,h,settings);
                 };
@@ -217,6 +220,7 @@ int main(int argc,char** argv){
             if(upload("builtin",f.revision,f.rgba,f.width,f.height)){
                 rendered=true;const auto revision=f.revision;ws.previewDiagnostics=view.diagnostics();
                 ws.viewportLabel=std::string(ws.locale.text("CPU scene preview"))+" | "+host.rendererName();
+                if(f.ultraScale)ws.viewportLabel+=" | Ultra "+std::to_string(f.ultraScale)+"x";
                 ws.viewportPick=[&view,revision](double u,double v){return view.pick(u,v,revision);};
                 ws.viewportGizmo=[&view,revision](EntityId id){return view.translationGizmo(id,revision);};
                 ws.viewportFocus=[&view,revision](EntityId id){return view.worldPivot(id,revision);};

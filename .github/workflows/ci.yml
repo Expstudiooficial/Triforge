@@ -20,13 +20,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Linux window dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libgl1-mesa-dev xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libgl1-mesa-dev libcurl4-openssl-dev xvfb xauth
       - name: Configure Linux editor
         if: runner.os == 'Linux'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF -DTRIFORGE_BUILD_NATIVE_HOST=ON
       - name: Configure Windows portable editor
         if: runner.os == 'Windows'
-        run: cmake -S . -B build -A x64 -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF
+        run: cmake -S . -B build -A x64 -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF -DTRIFORGE_PROVIDER_HTTPS=OFF
       - name: Build
         run: cmake --build build --config Release --parallel 2
       - name: Test Linux (virtual display)
@@ -34,7 +34,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a ctest --test-dir build -C Release --output-on-failure
-      - name: Test Windows portable core
+      - name: Test Windows core and editor
         if: runner.os == 'Windows'
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Upload Linux editor binary
@@ -44,26 +44,33 @@ jobs:
           name: triforge-linux-editor-ci
           path: build/editor/triforge_editor_native
           if-no-files-found: error
-  android-native:
+      - name: Upload Windows editor and local MCP (CI builds, unsigned)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-windows-x64-ci
+          path: |
+            build/platform/windows/Release/triforge_editor_windows.exe
+            build/agent/tools/Release/triforge_mcp.exe
+          if-no-files-found: error
+  android-app:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Configure Android arm64 native libraries
-        run: |
-          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
-          cmake -S . -B build-android \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
-            -DCMAKE_BUILD_TYPE=Release -DTRIFORGE_BUILD_IMGUI=OFF \
-            -DTRIFORGE_BUILD_RUNTIME_BRIDGE=ON -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF \
-            -DTRIFORGE_BUILD_EXAMPLE_PLUGINS=OFF
-      - name: Build engine/editor libraries
-        run: cmake --build build-android --target engine_core triforge_editor_runtime --parallel 2
-      - name: Upload Android native library build (not APK)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK and pinned NDK
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Build Android debug APK
+        run: gradle --no-daemon -p platform/android :app:assembleDebug
+      - name: Upload Android test APK (not a production release)
         uses: actions/upload-artifact@v4
         with:
-          name: triforge-android-arm64-native-libraries
-          path: |
-            build-android/runtime/libengine_core.a
-            build-android/editor/libtriforge_editor*.a
+          name: triforge-android-ci-debug
+          path: platform/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

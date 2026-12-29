@@ -6,7 +6,7 @@ TriForge is a modular game engine and editor designed around responsive authorin
 
 ## What's implemented
 - Scene authoring with hierarchy, stable entity IDs, undo/redo, transform tools, project files and runtime export.
-- Physically based materials, software rasterizer, Linux OpenGL renderer, shadows, HDR emissive surfaces, bloom, FXAA and adaptive quality budgets.
+- Physically based materials, software rasterizer, Linux OpenGL renderer, shadows, HDR emissive surfaces, bloom, FXAA and adaptive quality budgets. Opt-in Ultra uses actual gamma-aware 2× spatial supersampling with platform-specific memory limits; this is CPU rendering, not Unreal parity.
 - Physics, particles, terrain, offline audio mixing, animation, scripting and scene loading in the runtime.
 - Native plugin SDK with versioned services and a replaceable editor preview renderer.
 - English and Slovak UI, optional Czech catalog, additional locale support.
@@ -30,7 +30,18 @@ cmake --build build --target triforge_editor_native --parallel 2
 ./build/editor/triforge_editor_native
 ```
 
-The GitHub Actions workflow builds and tests native desktop core/editor libraries and cross-compiles Android native libraries. Windows and Android application frontends are in development; no signed production installers or automatic updater feed yet. An Android library artifact is not an APK. Hardware GPU, graphics parity, actual smartphone performance and installation upgrades require device testing.
+### Windows and Android
+
+- Windows: a real Win32/GDI editor target, built with the normal CMake command. The executable is `build/platform/windows/Release/triforge_editor_windows.exe` with Visual Studio generators. See [Windows host](platform/windows/README.md).
+- Android: SDK/NDK native editor, built with `gradle --no-daemon -p platform/android :app:assembleDebug`; see [Android setup and device checks](platform/android/README.md).
+- [GitHub Actions](../../actions) runs Linux/Windows build and test jobs and builds a debug Android APK. Check the actual run result before using artifacts. CI builds are not production installers; Android CI debug signing does not guarantee upgrade compatibility across runners.
+
+Hardware GPU, graphics parity, actual smartphone performance, native-window behavior and signed installation upgrades require device testing. No signed production installers or automatic updater feed yet.
+
+### AI tools
+
+- [Local MCP and agent tool registry](agent/tools/README.md): 89 implemented editor-scoped tools and Ask, Auto, Full Power policies. The CLI currently works on an isolated document; live GUI binding is a next integration gate.
+- [Bring-your-own-key provider core](agent/providers/README.md): authenticated catalog requests for supported provider APIs, verified model-specific reasoning choices, session-only secrets and bounded HTTPS transport. No API keys committed. Mobile agent UI and multi-turn tool calls still need integration.
 
 ## Documentation
 
@@ -45,7 +56,7 @@ The GitHub Actions workflow builds and tests native desktop core/editor librarie
 
 ## Development direction
 
-Native GPU rendering on Windows and mobile, high-end Ultra visual settings, an advanced shared editor tool API, local MCP integration on Windows, optional bring-your-own-key mobile AI integration, and signed update delivery are active development goals, not features claimed complete.
+Native GPU rendering on Windows and mobile, improved Ultra rendering performance and lighting, 300+ genuinely implemented editor/runtime tools, live GUI MCP integration, built-in mobile agents, and signed update delivery are active development goals, not features claimed complete.
 
 ## License
 

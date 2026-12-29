@@ -265,23 +265,25 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
         info.resetCamera=bounds();ImGui::EndDisabled();
         ImGui::SameLine();ImGui::TextDisabled("?");
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",w.locale.text("Right drag: orbit | Middle drag: pan | Wheel: zoom"));
-        if(w.directAvailable){ImGui::SameLine();ImGui::BeginDisabled(!w.selectedPluginRenderer.empty());
+        if(w.directAvailable){ImGui::SameLine();ImGui::BeginDisabled(!w.selectedPluginRenderer.empty()||w.previewQuality==PreviewQuality::Ultra);
             if(ImGui::Checkbox(w.locale.label("Direct OpenGL").c_str(),&w.directEnabled))navigationChanged=true;
             info.directToggle=bounds();ImGui::EndDisabled();
         }
     }
     if(w.qualityAvailable){
-        const char* names[]={"Draft","Balanced","High","Auto"};
-        int selected=std::clamp(static_cast<int>(w.previewQuality),0,w.adaptiveAvailable?3:2);
+        const char* names[]={"Draft","Balanced","High","Auto","Ultra"};
+        int selected=std::clamp(static_cast<int>(w.previewQuality),0,4);
         ImGui::SetNextItemWidth(125);
         bool open=ImGui::BeginCombo(w.locale.label("Preview quality").c_str(),w.locale.text(names[selected]));
         info.qualityPicker=bounds();
         if(open){
-            for(int i=0;i<(w.adaptiveAvailable?4:3);++i){
+            for(int i=0;i<5;++i){
+                if((i==3&&!w.adaptiveAvailable)||(i==4&&!w.ultraAvailable))continue;
+                ImGui::BeginDisabled(i==4&&!w.selectedPluginRenderer.empty());
                 if(ImGui::Selectable(w.locale.label(names[i]).c_str(),selected==i)){
                     w.previewQuality=static_cast<PreviewQuality>(i);navigationChanged=true;
                 }
-                info.qualityOptions.push_back(bounds());
+                info.qualityOptions.push_back(bounds());ImGui::EndDisabled();
             }
             ImGui::EndCombo();
         }
@@ -319,6 +321,7 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
             ImGui::TextDisabled("%s %.1f ms | %d x %d | %zu %s | %s",w.locale.text(d.directOpenGl?"Last OpenGL render":"Last CPU render"),
                 d.renderMilliseconds,d.width,d.height,d.triangles,w.locale.text("triangles"),
                 w.locale.text(d.cacheHit?"Cached":"Rendered"));
+            if(d.ultraScale){ImGui::SameLine();ImGui::TextDisabled("Ultra: %dx %s",d.ultraScale,d.ultraScale>1?"SSAA":"FXAA");}
             if(d.postApplied){ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text(d.hdrTarget?"HDR post":"Post without HDR"));}
             if(ImGui::IsItemHovered())ImGui::SetTooltip("%s: %zu | %s: %s",w.locale.text("Drawn entities"),
                 d.entities,w.locale.text("Shadows"),w.locale.text(d.shadowsRendered?"Yes":"No"));
@@ -560,7 +563,7 @@ WorkspaceFrameInfo drawEditorWorkspace(Workspace& w){
         info.builtinRendererButton=bounds();
         for(const auto& provider:w.pluginRenderers){
             const auto label=provider+"###"+provider;
-            if(ImGui::Selectable(label.c_str(),w.selectedPluginRenderer==provider,ImGuiSelectableFlags_NoAutoClosePopups))w.selectedPluginRenderer=provider;
+            if(ImGui::Selectable(label.c_str(),w.selectedPluginRenderer==provider,ImGuiSelectableFlags_NoAutoClosePopups)){w.selectedPluginRenderer=provider;if(w.previewQuality==PreviewQuality::Ultra)w.previewQuality=PreviewQuality::Balanced;}
             info.pluginRendererButtons.push_back(bounds());
         }
         if(!w.selectedPluginRenderer.empty())ImGui::TextUnformatted(w.locale.text("Plugin preview active; built-in picking and gizmos unavailable."));

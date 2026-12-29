@@ -1,0 +1,44 @@
+# TriForge for Android
+
+Exp_studio mobile editor, built with the Android SDK and TriForge's real C++20 authoring model, scene loader and software renderer. This is native application source, not a web preview, and does not ship a proprietary SDK.
+
+## What is implemented
+
+- Editable real scene hierarchy; tap the viewport or choose an entity by name.
+- Create cube, sphere, plane, point light or empty; duplicate and delete selected subtrees; undo/redo; rename and numeric position, rotation and scale.
+- Drag to orbit and pinch to zoom. CPU preview runs on a single native worker, never on the main UI thread. Picking is tied to the exact rendered frame revision.
+- Draft 320×240, Balanced 640×480, High 960×720 and opt-in Ultra 800×600. Ultra calls the shared renderer extension with 2× spatial supersampling (4 shaded samples per output pixel), gamma-aware resolve, PBR, sky, shadows and bloom. The mobile target cap is 1,920,000 internal rendered pixels, not a whole-app memory limit. This is a genuine CPU quality upgrade, not a Vulkan GPU or Unreal parity claim.
+- Safe app-private project autosave on edits; restore after closing/reopening. User-mediated Android document picker for project imports/exports. Export before replacing a working scene. An unreadable autosave is preserved rather than silently erased; the original is quarantined if the user chooses a new scene or imports a replacement.
+- Import limit: 4 MiB and 1,024 entities. External glTF assets are deliberately not resolved by the current preview bridge. No storage or network permissions requested.
+
+## Build
+
+In the public project layout, keep this directory at `platform/android/` alongside the root `runtime/`, `editor/`, `extensions/ultra-rendering/`. Install JDK 17, Gradle 8.9, Android SDK Platform 35, Build Tools 35.0.0, NDK 27.2.12479018 and SDK CMake 3.22.1. Gradle Android plugin is pinned to 8.7.3. Set `ANDROID_HOME` to the installed SDK.
+
+```sh
+gradle --no-daemon -p platform/android :app:assembleDebug
+```
+
+Debug APK: `platform/android/app/build/outputs/apk/debug/app-debug.apk` (arm64-v8a and x86_64). For a different source tree layout, pass absolute `-PtriforgeRuntimeDir=...`, `-PtriforgeEditorDir=...`, and `-PtriforgeUltraDir=...` to Gradle. A real release needs a protected persistent signing key and increasing versionCode; the stable application ID is `com.expstudio.triforge`. Do not distribute unsigned/debug builds as production updates. An update signed with the same key preserves Android app-private working data. Ephemeral CI debug APKs may be signed with different debug keys across runs, so they are not a production update stream.
+
+## Validation
+
+The C++ mobile session regression was compiled with the existing TriForge v0.9 runtime and editor using g++ on Linux. It passed real render changes, SSAA image differences, stale picking, transform/UTF-8 edit/undo/redo, save and restore, valid/invalid import, corrupt file preservation and recovery. No Android SDK, NDK, JDK headers or emulator was available in the local test environment; Android Java/JNI compilation and APK/device smoke are pending CI/hardware.
+
+The native entry point can also be exercised on a Linux host with a full JDK and CMake:
+
+```sh
+cmake -S platform/android/app/src/main/cpp -B build-mobile-host \
+  -DTRIFORGE_RUNTIME_DIR="$PWD/runtime" \
+  -DTRIFORGE_EDITOR_DIR="$PWD/editor" \
+  -DTRIFORGE_ULTRA_DIR="$PWD/extensions/ultra-rendering"
+cmake --build build-mobile-host --target mobile_session_tests -j2
+./build-mobile-host/mobile_session_tests "$(mktemp -d)"
+mkdir -p build-mobile-host/java
+javac -d build-mobile-host/java \
+  platform/android/app/src/main/java/com/expstudio/triforge/NativeSession.java \
+  platform/android/tests/JniSmoke.java
+java -Djava.library.path="$PWD/build-mobile-host" -cp build-mobile-host/java com.expstudio.triforge.JniSmoke
+```
+
+For device verification: install the debug APK on a compatible ARM64 Android device or x86_64 emulator; launch, create a cube, apply transform, select it by viewport, choose Ultra and compare frames, undo, close/reopen, export and re-import. Verify project persistence across a same-signature update. Capture frame time and thermal behavior on real hardware before any performance claim. The mobile AI agent, hardware GPU rendering, plugin packaging and production updater are separate future integrations; do not claim these are shipped yet.

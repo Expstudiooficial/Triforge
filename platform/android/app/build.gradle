@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+def runtimeDir = providers.gradleProperty('triforgeRuntimeDir')
+    .map { file(it).absolutePath }
+    .orElse(new File(rootDir, '../../runtime').canonicalPath)
+def editorDir = providers.gradleProperty('triforgeEditorDir')
+    .map { file(it).absolutePath }
+    .orElse(new File(rootDir, '../../editor').canonicalPath)
+
+def ultraDir = providers.gradleProperty('triforgeUltraDir')
+    .map { file(it).absolutePath }
+    .orElse(new File(rootDir, '../../extensions/ultra-rendering').canonicalPath)
+
+android {
+    namespace 'com.expstudio.triforge'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'com.expstudio.triforge'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.9.0-dev'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        externalNativeBuild {
+            cmake {
+                arguments "-DTRIFORGE_RUNTIME_DIR=${runtimeDir.get()}",
+                          "-DTRIFORGE_EDITOR_DIR=${editorDir.get()}",
+                          "-DTRIFORGE_ULTRA_DIR=${ultraDir.get()}",
+                          '-DANDROID_STL=c++_shared'
+                targets 'triforge_android'
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

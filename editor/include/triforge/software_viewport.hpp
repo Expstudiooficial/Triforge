@@ -16,6 +16,7 @@ struct PreviewFrame {
     std::size_t entityCount=0,lightCount=0,entitiesDrawn=0,triangles=0;
     double milliseconds=0;
     bool shadowsRendered=false,postApplied=false,hdrTarget=false;
+    int ultraScale=0;
     std::vector<std::string> warnings;
     std::uint64_t revision=0;
 };
@@ -27,7 +28,7 @@ public:
     bool refresh(const Document&,int width,int height,std::string& error,const std::optional<OrbitCamera>& editorCamera={},const PreviewRenderOptions& options={});
     const PreviewFrame& frame() const noexcept {return frame_;}
     PreviewDiagnostics diagnostics() const noexcept{
-        return {frame_.width,frame_.height,frame_.milliseconds,frame_.triangles,frame_.entitiesDrawn,frame_.shadowsRendered,lastCacheHit_,frame_.revision,frame_.postApplied,frame_.hdrTarget};
+        return {frame_.width,frame_.height,frame_.milliseconds,frame_.triangles,frame_.entitiesDrawn,frame_.shadowsRendered,lastCacheHit_,frame_.revision,frame_.postApplied,frame_.hdrTarget,false,frame_.ultraScale};
     }
     // Normalized top-left image coordinates in [0,1). Revision must match displayed frame.
     ViewportHit pick(double u,double v,std::uint64_t displayedRevision) const;

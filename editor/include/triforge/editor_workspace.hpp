@@ -47,6 +47,7 @@ struct Workspace {
     bool cameraNavigationAvailable=false;
     bool qualityAvailable=false;
     bool adaptiveAvailable=false;
+    bool ultraAvailable=false;
     std::string adaptiveTier="Balanced";
     double adaptiveAverageMs=0,adaptiveTargetMs=1000./30.;
     std::uint64_t adaptiveSamples=0;

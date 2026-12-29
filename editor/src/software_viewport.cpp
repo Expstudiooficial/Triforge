@@ -2,6 +2,9 @@
 #include "triforge/preview_scene.hpp"
 #include "engine/Renderer.h"
 #include "engine/SceneLoader.h"
+#ifdef TRIFORGE_HAS_ULTRA
+#include "triforge/ultra_rendering.hpp"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -21,10 +24,24 @@ bool SoftwareViewport::refresh(const Document& doc,int width,int height,std::str
     engine::RenderStats stats;
     engine::SoftwareRenderer renderer;
     auto settings=previewRenderSettings(options);
-    const auto image=renderer.render(loaded.scene,loaded.camera,width,height,&stats,settings);
+    engine::Image image;int ultraScale=0;
+    if(options.ultra){
+#ifdef TRIFORGE_HAS_ULTRA
+#if defined(__ANDROID__)
+        auto limits=triforge::runtime::UltraLimits::mobile();
+#else
+        auto limits=triforge::runtime::UltraLimits::desktop();
+#endif
+        auto ultra=triforge::runtime::renderUltraSoftware(loaded.scene,loaded.camera,width,height,settings,limits);
+        if(!ultra.ok){error=ultra.error;return false;}
+        image=std::move(ultra.image);stats=ultra.renderStats;stats.milliseconds=ultra.totalMilliseconds;ultraScale=ultra.plan.scale;
+#else
+        error="Ultra renderer not built";return false;
+#endif
+    }else image=renderer.render(loaded.scene,loaded.camera,width,height,&stats,settings);
     if(image.width!=width||image.height!=height||image.pixels.size()!=static_cast<std::size_t>(width)*height){error="Invalid renderer output";return false;}
     PreviewFrame next;
-    next.width=width;next.height=height;next.entityCount=loaded.entityCount;next.lightCount=loaded.lightCount;
+    next.width=width;next.height=height;next.ultraScale=ultraScale;next.entityCount=loaded.entityCount;next.lightCount=loaded.lightCount;
     next.entitiesDrawn=stats.entitiesDrawn;next.triangles=stats.trianglesDrawn;next.milliseconds=stats.milliseconds;next.shadowsRendered=stats.shadowMapRendered;next.postApplied=stats.postApplied;next.hdrTarget=stats.hdrTarget;
     next.warnings=std::move(loaded.warnings);next.revision=frame_.revision+1;
     next.rgba.reserve(image.pixels.size()*4);

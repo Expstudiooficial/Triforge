@@ -2136,7 +2136,7 @@ static void testScripting() {
     ScriptComponent sc;
     sc.name = "mover";
     sc.source =
-        "let speed = 2.0;\n"
+        "let speed = .5e1 - 3.;\n"
         "fn fib(n) { if (n < 2) { return n; } return fib(n-1) + fib(n-2); }\n"
         "fn onStart() { print(\"fib=\" + str(fib(10))); }\n"
         "fn onUpdate(dt) { move(speed * dt, 0, 0); rotateY(90 * dt); }\n"

@@ -15,6 +15,7 @@ bool DirectViewport::refresh(const Document& doc,int width,int height,const std:
                              const PreviewRenderOptions& options,const Render& render,std::string& error){
     cacheHit_=false;error.clear();
     auto fail=[&](std::string msg){valid_=false;texture_={};error=std::move(msg);return false;};
+    if(options.ultra)return fail("Ultra uses the CPU supersampling path");
     if(width<1||height<1||width>2048||height>2048||!options.valid()||(camera&&!camera->valid())||!render)
         return fail("Invalid direct preview request");
     std::string json;if(!previewSceneJson(doc,json,error))return fail(error);

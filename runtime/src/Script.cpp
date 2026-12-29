@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <charconv>
+#include <locale>
+#include <sstream>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -192,8 +194,13 @@ std::vector<Token> lex(const std::string& src) {
             }
             std::string text = src.substr(start, i - start);
             double value = 0;
-            auto res = std::from_chars(text.data(), text.data() + text.size(), value);
-            if (res.ec != std::errc()) fail(line, "invalid number '" + text + "'");
+            // Android NDK libc++ does not implement floating-point from_chars.
+            // Classic locale keeps script decimal syntax independent of the OS locale.
+            std::istringstream number(text);
+            number.imbue(std::locale::classic());
+            number >> std::noskipws >> value;
+            if (!number || number.peek() != std::char_traits<char>::eof() || !std::isfinite(value))
+                fail(line, "invalid number '" + text + "'");
             tok.kind = Tok::Number;
             tok.number = value;
             out.push_back(std::move(tok));
