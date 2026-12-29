@@ -1,0 +1,12 @@
+{
+  "format":"triforge-scene",
+  "version":1,
+  "name":"M1 parented sample scene",
+  "entities":[
+    {"id":1,"parent":0,"name":"MainCamera","transform":{"position":[0,1.6000000000000001,6],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"camera":{"fov_y_deg":60,"near":0.10000000000000001,"far":1000}}},
+    {"id":2,"parent":0,"name":"Sun","transform":{"position":[0,10,0],"rotation_euler_deg":[-50,-30,0],"scale":[1,1,1]},"components":{"light":{"type":"directional","color":[1,0.94999999999999996,0.90000000000000002],"intensity":3}}},
+    {"id":3,"parent":5,"name":"Cube","transform":{"position":[1.25,0.5,0],"rotation_euler_deg":[0,65,0],"scale":[1,1,1]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.80000000000000004,0.20000000000000001,0.14999999999999999],"roughness":0.5,"metallic":0}}},
+    {"id":4,"parent":0,"name":"Ground","transform":{"position":[0,0,0],"rotation_euler_deg":[0,0,0],"scale":[8,1,8]},"components":{"mesh":{"kind":"plane"},"material":{"albedo":[0.28000000000000003,0.29999999999999999,0.32000000000000001],"roughness":0.90000000000000002,"metallic":0}}},
+    {"id":5,"parent":0,"name":"CubeParent","transform":{"position":[-0.69999999999999996,0,0],"rotation_euler_deg":[0,20,0],"scale":[1,1,1]},"components":{}}
+  ]
+}

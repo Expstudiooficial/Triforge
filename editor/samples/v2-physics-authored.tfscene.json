@@ -1,0 +1,13 @@
+{
+  "format":"triforge-scene",
+  "version":2,
+  "name":"Physics Authoring",
+  "entities":[
+    {"id":1,"parent":0,"name":"Camera","transform":{"position":[0,1.8,7],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"camera":{"fov_y_deg":60,"near":0.10000000000000001,"far":1000}}},
+    {"id":2,"parent":0,"name":"Sun","transform":{"position":[0,0,0],"rotation_euler_deg":[-50,-30,0],"scale":[1,1,1]},"components":{"light":{"type":"directional","color":[1,1,1],"intensity":1}}},
+    {"id":3,"parent":0,"name":"Static ground","transform":{"position":[0,0,0],"rotation_euler_deg":[0,0,0],"scale":[10,1,10]},"components":{"mesh":{"kind":"plane"},"physics":{"body":"static","mass":1,"restitution":0.20000000000000001,"friction":0.5,"gravity_scale":1,"use_gravity":true,"collider":{"kind":"box","half_extents":[5,0.050000000000000003,5],"radius":0.5,"half_height":0.5,"offset":[0,-0.050000000000000003,0],"is_trigger":false}}}},
+    {"id":4,"parent":0,"name":"Authored body","transform":{"position":[0,3,0],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.80000000000000004,0.80000000000000004,0.80000000000000004],"roughness":0.5,"metallic":0},"physics":{"body":"dynamic","mass":2,"restitution":0.10000000000000001,"friction":0.69999999999999996,"gravity_scale":0.5,"use_gravity":true,"collider":{"kind":"box","half_extents":[0.5,0.5,0.5],"radius":0.5,"half_height":0.5,"offset":[0,0,0],"is_trigger":false}}}},
+    {"id":5,"parent":3,"name":"Child","transform":{"position":[0,0,0],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{}},
+    {"id":6,"parent":0,"name":"Capsule trigger","transform":{"position":[3,1,0],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.80000000000000004,0.80000000000000004,0.80000000000000004],"roughness":0.5,"metallic":0},"physics":{"body":"static","mass":2,"restitution":0.10000000000000001,"friction":0.69999999999999996,"gravity_scale":0.5,"use_gravity":true,"collider":{"kind":"capsule","half_extents":[0.5,0.5,0.5],"radius":0.20000000000000001,"half_height":0.29999999999999999,"offset":[0,0,0],"is_trigger":true}}}}
+  ]
+}

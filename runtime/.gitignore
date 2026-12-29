@@ -1,0 +1,6 @@
+build/
+output.ppm
+*.ppm
+.cache/
+.vscode/
+.idea/

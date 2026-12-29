@@ -1,0 +1,22 @@
+{
+  "format":"triforge-scene",
+  "version":1,
+  "name":"TriForge Material Studio",
+  "entities":[
+    {"id":1,"parent":0,"name":"Studio camera","transform":{"position":[0,2.7000000000000002,9],"rotation_euler_deg":[-12,0,0],"scale":[1,1,1]},"components":{"camera":{"fov_y_deg":42,"near":0.10000000000000001,"far":100}}},
+    {"id":2,"parent":0,"name":"Warm sun","transform":{"position":[-3,7,5],"rotation_euler_deg":[-43,-27,0],"scale":[1,1,1]},"components":{"light":{"type":"directional","color":[1,0.93999999999999995,0.83999999999999997],"intensity":3.1000000000000001}}},
+    {"id":3,"parent":0,"name":"Blue studio fill","transform":{"position":[-4,3,3],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"light":{"type":"point","color":[0.55000000000000004,0.71999999999999997,1],"intensity":6.5,"range":11}}},
+    {"id":4,"parent":0,"name":"Warm rim","transform":{"position":[4,2.7000000000000002,-2.5],"rotation_euler_deg":[0,0,0],"scale":[1,1,1]},"components":{"light":{"type":"point","color":[1,0.68000000000000005,0.38],"intensity":6.5,"range":10}}},
+    {"id":5,"parent":0,"name":"Slate floor","transform":{"position":[0,0,0],"rotation_euler_deg":[0,0,0],"scale":[15,1,14]},"components":{"mesh":{"kind":"plane"},"material":{"albedo":[0.070000000000000007,0.089999999999999997,0.13],"roughness":0.90000000000000002,"metallic":0}}},
+    {"id":6,"parent":0,"name":"Pedestal 1","transform":{"position":[-3,0.13,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,0.26000000000000001,1.3]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.085000000000000006,0.10000000000000001,0.13],"roughness":0.78000000000000003,"metallic":0}}},
+    {"id":7,"parent":0,"name":"Polished gold","transform":{"position":[-3,0.91000000000000003,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,1.3,1.3]},"components":{"mesh":{"kind":"sphere"},"material":{"albedo":[0.81999999999999995,0.52000000000000002,0.10000000000000001],"roughness":0.14999999999999999,"metallic":1}}},
+    {"id":8,"parent":0,"name":"Pedestal 2","transform":{"position":[-1.5,0.13,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,0.26000000000000001,1.3]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.085000000000000006,0.10000000000000001,0.13],"roughness":0.78000000000000003,"metallic":0}}},
+    {"id":9,"parent":0,"name":"Brushed gold","transform":{"position":[-1.5,0.91000000000000003,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,1.3,1.3]},"components":{"mesh":{"kind":"sphere"},"material":{"albedo":[0.81999999999999995,0.52000000000000002,0.10000000000000001],"roughness":0.62,"metallic":1}}},
+    {"id":10,"parent":0,"name":"Pedestal 3","transform":{"position":[0,0.13,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,0.26000000000000001,1.3]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.085000000000000006,0.10000000000000001,0.13],"roughness":0.78000000000000003,"metallic":0}}},
+    {"id":11,"parent":0,"name":"Glazed cobalt","transform":{"position":[0,0.91000000000000003,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,1.3,1.3]},"components":{"mesh":{"kind":"sphere"},"material":{"albedo":[0.040000000000000001,0.23000000000000001,0.78000000000000003],"roughness":0.16,"metallic":0}}},
+    {"id":12,"parent":0,"name":"Pedestal 4","transform":{"position":[1.5,0.13,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,0.26000000000000001,1.3]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.085000000000000006,0.10000000000000001,0.13],"roughness":0.78000000000000003,"metallic":0}}},
+    {"id":13,"parent":0,"name":"Matte cobalt","transform":{"position":[1.5,0.91000000000000003,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,1.3,1.3]},"components":{"mesh":{"kind":"sphere"},"material":{"albedo":[0.040000000000000001,0.23000000000000001,0.78000000000000003],"roughness":0.81999999999999995,"metallic":0}}},
+    {"id":14,"parent":0,"name":"Pedestal 5","transform":{"position":[3,0.13,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,0.26000000000000001,1.3]},"components":{"mesh":{"kind":"cube"},"material":{"albedo":[0.085000000000000006,0.10000000000000001,0.13],"roughness":0.78000000000000003,"metallic":0}}},
+    {"id":15,"parent":0,"name":"Satin steel","transform":{"position":[3,0.91000000000000003,0],"rotation_euler_deg":[0,0,0],"scale":[1.3,1.3,1.3]},"components":{"mesh":{"kind":"sphere"},"material":{"albedo":[0.63,0.68999999999999995,0.76000000000000001],"roughness":0.34000000000000002,"metallic":1}}}
+  ]
+}

@@ -1,0 +1,17 @@
+/build*/
+/out/
+*.ppm
+*.o
+*.obj
+*.so
+*.dll
+*.exe
+*.apk
+*.aab
+*.pdb
+__pycache__/
+.gradle/
+local.properties
+.env
+*.keystore
+*.jks

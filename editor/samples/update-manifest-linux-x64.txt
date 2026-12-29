@@ -1,0 +1,6 @@
+TFUPDATE 1
+product=triforge-editor
+platform=linux-x64
+channel=stable
+version=0.2.0
+notes=LOCAL TEST ONLY - simulated future version; no package available for installation.

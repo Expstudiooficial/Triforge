@@ -1,0 +1,69 @@
+name: TriForge CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: triforge-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux window dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libgl1-mesa-dev xvfb xauth
+      - name: Configure Linux editor
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF -DTRIFORGE_BUILD_NATIVE_HOST=ON
+      - name: Configure Windows portable editor
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64 -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test Linux (virtual display)
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+      - name: Test Windows portable core
+        if: runner.os == 'Windows'
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload Linux editor binary
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-linux-editor-ci
+          path: build/editor/triforge_editor_native
+          if-no-files-found: error
+  android-native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Android arm64 native libraries
+        run: |
+          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
+          cmake -S . -B build-android \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release -DTRIFORGE_BUILD_IMGUI=OFF \
+            -DTRIFORGE_BUILD_RUNTIME_BRIDGE=ON -DTRIFORGE_ENABLE_HTTPS_UPDATES=OFF \
+            -DTRIFORGE_BUILD_EXAMPLE_PLUGINS=OFF
+      - name: Build engine/editor libraries
+        run: cmake --build build-android --target engine_core triforge_editor_runtime --parallel 2
+      - name: Upload Android native library build (not APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-android-arm64-native-libraries
+          path: |
+            build-android/runtime/libengine_core.a
+            build-android/editor/libtriforge_editor*.a
+          if-no-files-found: error

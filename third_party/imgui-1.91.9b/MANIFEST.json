@@ -1,0 +1,130 @@
+{
+  "source": "https://github.com/ocornut/imgui/tree/v1.91.9b",
+  "upstream_archive_sha256": "8e1bbc76c71d74fef2fb85db7e7ca8eba13d6a86623c54992b60162db554ffdb",
+  "selected_archive_sha256": "72a19ddacf12b79c279ca5a0388d7a152f64c55323e6828c2d9324b41edc2db5",
+  "archive_size": 733498,
+  "base64_chars": 978000,
+  "parts": [
+    {
+      "name": "part-000.b64",
+      "chars": 48000,
+      "sha256": "d833a2bfe8bb39b51d676e1de22ccedc7ab2c0aeeb2d3d01a7f4399394fe2e0c"
+    },
+    {
+      "name": "part-001.b64",
+      "chars": 48000,
+      "sha256": "43b3066e303a06df02818a076a47c10d4f1f63732b07f381cd25003ea51d18e9"
+    },
+    {
+      "name": "part-002.b64",
+      "chars": 48000,
+      "sha256": "86a14f011240f4c1d00fb9c5f73f628baf88bb21705a3d44bdd6ec370ed57ede"
+    },
+    {
+      "name": "part-003.b64",
+      "chars": 48000,
+      "sha256": "dc39b056cb19f0c280bde7e86faeac2c21c90550bfcdb95e6d7f6755acb0b853"
+    },
+    {
+      "name": "part-004.b64",
+      "chars": 48000,
+      "sha256": "4d063397c51157d4e2788c1f0228b781a9e198e9efdbf74a8398fcde7e479175"
+    },
+    {
+      "name": "part-005.b64",
+      "chars": 48000,
+      "sha256": "b933d746d589a4575d4f78dede0fcf6ec3b7d834f0f3756828de7366b39b8443"
+    },
+    {
+      "name": "part-006.b64",
+      "chars": 48000,
+      "sha256": "bf55c57c45fa2625b3ba2abec77118e3a7d6cf7778abfd69f4dd2656d303c784"
+    },
+    {
+      "name": "part-007.b64",
+      "chars": 48000,
+      "sha256": "8190351045b782a2ecdd249bb92aba0624f3af6bedb242a659f7d9a6002c9834"
+    },
+    {
+      "name": "part-008.b64",
+      "chars": 48000,
+      "sha256": "68fe1057e483e4367b5adaeeb67bd06c3d7f331c6cf39a9ac72db8bc70bda463"
+    },
+    {
+      "name": "part-009.b64",
+      "chars": 48000,
+      "sha256": "5bc47dcc5183c54ca2b389bb7725638d85143e74cb07ac602edf691fded28ad5"
+    },
+    {
+      "name": "part-010.b64",
+      "chars": 48000,
+      "sha256": "1e25161b495af35f3b3cc510869ca0573069d4605b62f3693bdf6985223eb2f5"
+    },
+    {
+      "name": "part-011.b64",
+      "chars": 48000,
+      "sha256": "9800d2ff13f06f58feb6b65b806192f81bfb2403b24102e98a00d82de3e75205"
+    },
+    {
+      "name": "part-012.b64",
+      "chars": 48000,
+      "sha256": "425317caebc63b901ea2bbf7d684170c1df63a20cd280cdc0cd65282ba63d161"
+    },
+    {
+      "name": "part-013.b64",
+      "chars": 48000,
+      "sha256": "8e93d235ef71b289588812af5ec516f3b182cd31483afc10886a16e36fb036c6"
+    },
+    {
+      "name": "part-014.b64",
+      "chars": 48000,
+      "sha256": "d0f5c774134b3feca7d452e880c0e204805df8536bab2bf80a640634b88829a3"
+    },
+    {
+      "name": "part-015.b64",
+      "chars": 48000,
+      "sha256": "b29c320662821b6fddc741e08901d00b8cbb1fd3c219b607433fc59248879ee2"
+    },
+    {
+      "name": "part-016.b64",
+      "chars": 48000,
+      "sha256": "bd9c763c7ff8d1485472be60b87b80ecb32cbaf142479c5be4d98eb7f29971cb"
+    },
+    {
+      "name": "part-017.b64",
+      "chars": 48000,
+      "sha256": "7c2d5e5013de40ec4d97047066d8c7f41c5e5a85abc52616380f80bb7c70ad6b"
+    },
+    {
+      "name": "part-018.b64",
+      "chars": 48000,
+      "sha256": "6d87d7de5257b73a447eb532c7ba191c477a720afac3464c045905a639bb1353"
+    },
+    {
+      "name": "part-019.b64",
+      "chars": 48000,
+      "sha256": "a25124d0ef9bc7a389713d6a63647cdeba238d0f0115dbe03d3cb7d9f1fac512"
+    },
+    {
+      "name": "part-020.b64",
+      "chars": 18000,
+      "sha256": "09782e1e06e6d4f2470499c466e622fd4ae1136a8bdb41405843fdfc751f020b"
+    }
+  ],
+  "files": {
+    "LICENSE.txt": "c80c5789748d955c4a650562baa0d750494e2c7128c2ca66aaebe2e3c4e198bf",
+    "imconfig.h": "0884061cc43e27e1d346fe18dcd1425792eb2532d3d16610a82eb5ac751f7594",
+    "imgui.h": "2d0180859ff85e7fe66ed9999b0f05f2fc45176773046a8f86b3b6bd190b0765",
+    "imgui_internal.h": "1363c617a743957f367afe1c6c88345870b7aa25ee339809fb915466e4fb9575",
+    "imgui.cpp": "af1cc31255fbf58d57ecc9d727cbd39a84e44fa8f11be7fd419fa0100c5255d8",
+    "imgui_draw.cpp": "9d2d9ee6745d9b98d7f39a16da8ffcf783f90bb8c9e931038fc8e9a15cbe3d84",
+    "imgui_widgets.cpp": "54ac29dbcbe70091f5e5fc2cb4099e6d0b9d1c939e5158f2be983cb508714414",
+    "imgui_tables.cpp": "4ea380fa9d49cac6cbfbc8b969969f9b0705518ec9ca340681d8c70e3eefbc28",
+    "imstb_rectpack.h": "2efa3d5f7d003c19743b15155dad9f46d9f9fc783a18893d703b431d3c990972",
+    "imstb_textedit.h": "77010e494caf72c178b573569612aec409d24380409676325a31d02de0ec64b7",
+    "imstb_truetype.h": "87f08919ae8e7223451d0e9d06b62829075d3e920c9e6ad436db9d7e7427ffce",
+    "backends/imgui_impl_opengl3.cpp": "cf3c535e3a673e19ef893da4b7d370197547cc1350acd5051e842606aef951d7",
+    "backends/imgui_impl_opengl3.h": "8239b72a4325f370c275d34b655b3fcaf2660ce9d7acfdea494a303dd51f9e5c",
+    "backends/imgui_impl_opengl3_loader.h": "9d17b1679dc876e0ca693631030e70656c372c808c6767644c3b545834483e24"
+  }
+}
