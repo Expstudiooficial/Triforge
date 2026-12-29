@@ -98,7 +98,7 @@ retaining compatibility with the earlier text fixture. One file carries
 independent platform entries and is fetched through the same bounded HTTPS
 transport. A Windows client selects only its Windows architecture; Android
 selects its own APK entry, with a separate version and monotonic version_code.
-No public repo, release or production URL has been created.
+The public source repository exists; no signed production release or production URL has been created.
 
 Copy `samples/latest.example.json` as a schema example only. Replace placeholder
 URLs/digests with actual assets. The parser rejects wrong package kinds,
@@ -156,3 +156,6 @@ feed rejection, real Update dialog with listed but unverified package.
 Python generator test hashes local fixtures, refuses stale release and
 version_code, and preserves unchanged platform entry. Actual device/package
 installation remains pending.
+
+### Android release-candidate gate
+The [Android signature and identity verifier](../platform/android/release-tools/README.md) checks an owner-pinned certificate, Android-26-compatible signature, exact package ID and version, both ABIs, debug/testOnly flags, and unchanged APK bytes before manifest eligibility. CI tests the verifier on fixtures and attempts real SDK verification/rejection of its debug APK. A successful check alone cannot establish signed upgrade compatibility; real device tests and owner-held signing keys remain necessary.

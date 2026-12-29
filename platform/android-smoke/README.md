@@ -68,7 +68,15 @@ The official Android command-line pages describe the SDK emulator options and AD
           fi
           test -r /dev/kvm && test -w /dev/kvm
           emulator -accel-check
-          printf 'no\n' | "$avdmanager" create avd --name triforge-smoke --package "$image" --device pixel_2 --force
+          # Bind both modern and legacy Android tools to the same disposable AVD home.
+          export ANDROID_SDK_HOME="$RUNNER_TEMP/triforge-sdk-home"
+          export ANDROID_USER_HOME="$ANDROID_SDK_HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$avdmanager" create avd --name triforge-smoke --package "$image" --device pixel_2 --path "$ANDROID_AVD_HOME/triforge-smoke.avd" --force
+          test -f "$ANDROID_AVD_HOME/triforge-smoke.ini" || { echo "::error::AVD registration missing"; "$avdmanager" list avd; exit 1; }
+          emulator -list-avds | grep -Fx triforge-smoke
           mkdir -p artifacts/android-smoke
           adb start-server
           emulator -avd triforge-smoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on -memory 3072 > artifacts/android-smoke/emulator.log 2>&1 &
@@ -78,6 +86,8 @@ The official Android command-line pages describe the SDK emulator options and AD
             kill "$emu_pid" 2>/dev/null || true
           }
           trap cleanup EXIT
+          sleep 2
+          kill -0 "$emu_pid" || { cat artifacts/android-smoke/emulator.log; exit 1; }
           python3 platform/android-smoke/android_emulator_smoke.py \
             --apk platform/android/app/build/outputs/apk/debug/app-debug.apk \
             --serial emulator-5554 --disposable-emulator \
