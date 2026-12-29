@@ -47,6 +47,14 @@ def rect(node):
     return x0, y0, x1, y1
 
 
+def visible_bounds(node):
+    try:
+        rect(node)
+        return True
+    except SmokeError:
+        return False
+
+
 def app_nodes(root):
     return [n for n in root.iter("node") if n.get("package") == PACKAGE]
 
@@ -275,7 +283,7 @@ class Emulator:
             for _ in range(7):
                 root = self.until("editor UI", self.xml, seconds=35)
                 hits = [n for n in app_nodes(root) if n.get("text", "").casefold() == title.casefold()
-                        and n.get("enabled") == "true" and rect(n)]
+                        and n.get("enabled") == "true" and visible_bounds(n)]
                 if hits:
                     self.tap(hits[0])
                     return
@@ -292,6 +300,15 @@ class Emulator:
         require(fields,"New project name entry missing")
         self.tap(fields[0]);self.shell("input", "text", "TriForge-CI")
         self.click_text("Continue")
+        # Project creation completes on the native owner worker and opens Editor.
+        # Avoid racing that navigation with the subsequent Home tap.
+        def editor_ready():
+            root = self.xml()
+            if root is None:
+                return None
+            return any(n.get("text") == "+ Add" and n.get("enabled") == "true"
+                       and visible_bounds(n) for n in app_nodes(root))
+        self.until("new project editor ready", editor_ready, seconds=100)
         self.click_text("Home")
         self.click_text("New template")
         self.click_text("Neon studio")

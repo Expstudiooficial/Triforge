@@ -277,7 +277,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams p1=new LinearLayout.LayoutParams(0,dp(44),1);tabs.addView(sceneTab,p1);
         LinearLayout.LayoutParams p2=new LinearLayout.LayoutParams(0,dp(44),1);p2.leftMargin=dp(8);tabs.addView(inspectorTab,p2);
         toolsExpand=uiButton(getString(R.string.ui_expand),()->{editorFocus=editorFocus==2?0:2;applyEditorFocus();},false);
-        LinearLayout.LayoutParams e=new LinearLayout.LayoutParams(dp(64),dp(44));e.leftMargin=dp(6);tabs.addView(toolsExpand,e);toolsPane.addView(tabs);
+        LinearLayout.LayoutParams expandParams=new LinearLayout.LayoutParams(dp(64),dp(44));expandParams.leftMargin=dp(6);tabs.addView(toolsExpand,expandParams);toolsPane.addView(tabs);
         FrameLayout panel=new FrameLayout(this);LinearLayout.LayoutParams panelLp=new LinearLayout.LayoutParams(-1,0,1);panelLp.topMargin=dp(5);toolsPane.addView(panel,panelLp);
         scenePage=column();
         hierarchy=new ListView(this);hierarchy.setDividerHeight(dp(3));hierarchy.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));hierarchy.setPadding(0,dp(4),0,dp(4));hierarchy.setClipToPadding(false);
