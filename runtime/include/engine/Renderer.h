@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/Scene.h"
+#include "engine/AmbientOcclusion.h"
 #include <string>
 #include <vector>
 
@@ -46,6 +47,10 @@ struct RenderStats {
     // [0,1] before post, so bloom only sees near-white pixels).
     bool postApplied = false;
     bool hdrTarget = false;
+    // CPU feature only until a native depth/normal pass is implemented.
+    bool ambientOcclusionApplied = false;
+    std::size_t ambientOccludedPixels = 0;
+    double ambientOcclusionMilliseconds = 0;
 };
 
 // Shading model shared by the software rasterizer and the OpenGL renderer
@@ -111,6 +116,9 @@ struct RenderSettings {
                                  // clamped to >= 0
     float contrast = 1.0f;       // around 0.5 gray, 1 = neutral;
                                  // clamped to >= 0
+    // Separate CPU depth-derived ambient occlusion feature. It is not
+    // part of postEnabled(): native backends do not implement it yet.
+    AmbientOcclusionSettings ambientOcclusion;
     // True when any post feature deviates from its neutral default and
     // the HDR + post path should run. Exact comparisons: the defaults
     // are exact, and any deliberate change (even tiny) enables post.

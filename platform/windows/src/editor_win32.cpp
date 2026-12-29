@@ -12,6 +12,9 @@
 #include "triforge/editor_workspace.hpp"
 #include "triforge/software_viewport.hpp"
 #include "triforge/physics_preview.hpp"
+#ifdef TRIFORGE_HAS_LIVE_AGENT
+#include "triforge/local_agent_panel.hpp"
+#endif
 #ifdef TRIFORGE_HAS_ADAPTIVE_QUALITY
 #include "triforge/adaptive_preview.hpp"
 #endif
@@ -263,6 +266,9 @@ int main(int argc,char** argv){
     window.handle=CreateWindowExW(0,wc.lpszClassName,L"TriForge Editor",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
         CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,wc.hInstance,&state);
     if(!window.handle){std::cerr<<"Could not create native Win32 window\n";return 3;}
+    #ifdef TRIFORGE_HAS_LIVE_AGENT
+    triforge::agent::LocalAgentPanel localAgent(ws,window.handle);
+#endif
     auto& platform=ImGui::GetPlatformIO();
     platform.Platform_ClipboardUserData=&state;
     platform.Platform_GetClipboardTextFn=[](ImGuiContext*)->const char*{
@@ -310,6 +316,9 @@ int main(int argc,char** argv){
             TranslateMessage(&message);DispatchMessageW(&message);
         }
         if(!state.open)break;
+#ifdef TRIFORGE_HAS_LIVE_AGENT
+        if(!smoke)localAgent.pump();
+#endif
         if(smoke&&std::chrono::steady_clock::now()>deadline){std::cerr<<"Smoke timed out\n";return 1;}
         if(state.width<1||state.height<1){std::this_thread::sleep_for(std::chrono::milliseconds(25));continue;}
         // The compositor bounds memory; refuse oversized client windows instead
@@ -368,7 +377,11 @@ int main(int argc,char** argv){
         if(smoke&&!rendered){std::cerr<<"Scene preview failed: "<<error<<"\n";return 1;}
         io.DeltaTime=std::clamp(static_cast<float>(elapsed),.001f,.1f);
         io.DisplaySize={static_cast<float>(state.width),static_cast<float>(state.height)};
-        ImGui::NewFrame();bounds=drawEditorWorkspace(ws);ImGui::Render();
+        ImGui::NewFrame();bounds=drawEditorWorkspace(ws);
+#ifdef TRIFORGE_HAS_LIVE_AGENT
+        if(!smoke)localAgent.draw();
+#endif
+        ImGui::Render();
         if(!triforge::platform::composeImGui(*ImGui::GetDrawData(),textures,state.frame)){
             std::cerr<<"CPU UI compositor rejected frame\n";return 1;
         }

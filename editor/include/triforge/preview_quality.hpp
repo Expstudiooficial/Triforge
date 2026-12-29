@@ -45,5 +45,6 @@ struct PreviewDiagnostics {
     std::uint64_t revision=0;
     bool postApplied=false,hdrTarget=false,directOpenGl=false;
     int ultraScale=0;
+    bool ambientOcclusionApplied=false;
 };
 }

@@ -4,6 +4,7 @@ Exp_studio mobile editor, built with the Android SDK and TriForge's real C++20 a
 
 ## What is implemented
 
+- English by default; selectable Slovak and Czech interface with persistent language and quality preferences. 105 translated UI/status keys per language; detailed engine diagnostics may remain in English.
 - Editable real scene hierarchy; tap the viewport or choose an entity by name.
 - Create cube, sphere, plane, point light or empty; duplicate and delete selected subtrees; undo/redo; rename and numeric position, rotation and scale.
 - Drag to orbit and pinch to zoom. CPU preview runs on a single native worker, never on the main UI thread. Picking is tied to the exact rendered frame revision.
@@ -41,4 +42,4 @@ javac -d build-mobile-host/java \
 java -Djava.library.path="$PWD/build-mobile-host" -cp build-mobile-host/java com.expstudio.triforge.JniSmoke
 ```
 
-For device verification: install the debug APK on a compatible ARM64 Android device or x86_64 emulator; launch, create a cube, apply transform, select it by viewport, choose Ultra and compare frames, undo, close/reopen, export and re-import. Verify project persistence across a same-signature update. Capture frame time and thermal behavior on real hardware before any performance claim. The mobile AI agent, hardware GPU rendering, plugin packaging and production updater are separate future integrations; do not claim these are shipped yet.
+For device verification: install the debug APK on a compatible ARM64 Android device or x86_64 emulator; launch, create a cube, apply transform, select it by viewport, choose Ultra and compare frames, undo, close/reopen, export and re-import. Verify project persistence across a same-signature update. Capture frame time and thermal behavior on real hardware before any performance claim. The optional [BYOK AI panel](AGENT-PANEL.md) connects to a user-approved provider and discovers models; its one-turn text mode is distinct from the pending live multi-step mobile tool loop. Hardware GPU rendering, plugin packaging and production updater remain separate future integrations.

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <new>
 #include <unordered_map>
 
 namespace engine {
@@ -469,6 +470,23 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
     // runs after the opaque pass (tone mapping/clamping deferred).
     // Post off: the exact pre-post direct path, byte-identical output.
     const bool post = settings.postEnabled();
+    bool aoEnabled = pbr && settings.ambientOcclusion.supports(width,height);
+    // AO needs linear ambient radiance and final frontmost normals. Only
+    // allocate these two buffers when explicitly enabled and within budget.
+    std::vector<Vec3> aoNormal, aoAmbient;
+    if (aoEnabled) {
+        try {
+            aoNormal.resize(depth.size());
+            aoAmbient.resize(depth.size());
+        } catch (const std::bad_alloc&) {
+            // Failure to allocate optional buffers falls back to the exact
+            // non-AO path; ambientOcclusionApplied remains false.
+            std::vector<Vec3>().swap(aoNormal);
+            std::vector<Vec3>().swap(aoAmbient);
+            aoEnabled=false;
+        }
+    }
+    const bool deferTone = post || aoEnabled;
 
     const Registry& reg = scene.registry();
     const Camera* cam = reg.get<Camera>(cameraEntity);
@@ -506,13 +524,13 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
                     Vec3 dir = (forward + right * (ndcX * tanHalf * aspect) +
                                 up * (ndcY * tanHalf)).normalized();
                     c = skyRadiance(dir, lightDir, light.color);
-                    if (!pbr && !post) c = {clampf(c.x, 0, 1), clampf(c.y, 0, 1),
+                    if (!pbr && !deferTone) c = {clampf(c.x, 0, 1), clampf(c.y, 0, 1),
                                             clampf(c.z, 0, 1)};
                 } else {
                     float t = height > 1 ? static_cast<float>(y) / (height - 1) : 0;
                     c = skyTop * (1 - t) + skyBottom * t;
                 }
-                if (pbr && !post) c = acesToneMap(c, settings.exposure);
+                if (pbr && !deferTone) c = acesToneMap(c, settings.exposure);
                 img.at(x, y) = c;
             }
         }
@@ -666,7 +684,7 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
                                          : albedoTex->sample(uv.x, uv.y, texLod);
                         albedo = albedo.hadamard(texel);
                     }
-                    Vec3 lit;
+                    Vec3 lit, ambientContribution;
                     if (pbr) {
                         Vec3 viewDir = (eye - fragPos).normalized();
                         Vec3 f0 = Vec3{0.04f, 0.04f, 0.04f} * (1.0f - mr.metallic) +
@@ -676,6 +694,7 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
                         Vec3 hemi = hemisphereAmbient(normal);
                         lit = albedo.hadamard(hemi) * (1.0f - mr.metallic) +
                               f0.hadamard(hemi) * 1.1f;
+                        if (aoEnabled) ambientContribution=lit;
                         lit += pbrDirect(albedo, mr.roughness, mr.metallic,
                                          normal, viewDir, lightDir,
                                          light.color * (light.intensity * shadowFactor));
@@ -706,10 +725,14 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
                     // clamping (deferred to the post chain when post is
                     // on, so bright emissive can bloom). Default black.
                     lit += mr.emissive * mr.emissiveIntensity;
-                    if (!post) {
+                    if (!deferTone) {
                         lit = pbr ? acesToneMap(lit, settings.exposure)
                                   : Vec3{clampf(lit.x, 0, 1), clampf(lit.y, 0, 1),
                                          clampf(lit.z, 0, 1)};
+                    }
+                    if (aoEnabled) {
+                        aoNormal[idx]=view.transformDirection(normal);
+                        aoAmbient[idx]=ambientContribution;
                     }
                     depth[idx] = z;
                     img.at(x, y) = lit;
@@ -717,6 +740,30 @@ Image SoftwareRenderer::render(const Scene& scene, Entity cameraEntity,
             }
         }
     });
+
+    // Subtract only the approximate indirect/environment term, not direct
+    // light, emissive materials, sky, or later particle billboards.
+    if (aoEnabled) {
+        const auto aoStart=std::chrono::steady_clock::now();
+        detail::AmbientOcclusionSampler sampler(depth,width,height,proj,settings.ambientOcclusion);
+        if (sampler.valid()) {
+            local.ambientOcclusionApplied=true;
+            for (int y=0;y<height;++y) for (int x=0;x<width;++x) {
+                const auto idx=static_cast<std::size_t>(y)*width+x;
+                const auto ambient=aoAmbient[idx];
+                if (ambient.x<=0.0f && ambient.y<=0.0f && ambient.z<=0.0f) continue;
+                const float occlusion=sampler.occlusion(x,y,aoNormal[idx]);
+                if (occlusion>1.0e-6f) {
+                    img.pixels[idx]=img.pixels[idx]-ambient*occlusion;
+                    ++local.ambientOccludedPixels;
+                }
+            }
+        }
+        local.ambientOcclusionMilliseconds=std::chrono::duration<double,std::milli>(
+            std::chrono::steady_clock::now()-aoStart).count();
+        // Preserve the exact old tone mapping when AO is the only feature.
+        if (!post) for (auto& pixel:img.pixels) pixel=acesToneMap(pixel,settings.exposure);
+    }
 
     // Post chain over the linear HDR buffer (sky + meshes). Particles
     // blend afterwards in display space, so they neither bloom nor get

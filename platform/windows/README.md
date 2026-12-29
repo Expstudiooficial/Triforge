@@ -50,3 +50,6 @@ compositing editor UI and runtime-rendered scene pixels; it verifies changed and
 restored scene pixels. A Windows SDK was not available. Do not label
 it a verified Windows application until CI and the native test pass. No Microsoft font is
 redistributed; the host uses installed Segoe UI or an explicit user-provided font for Slovak.
+
+## Local AI control
+Open the optional Local AI / MCP panel to enable the [live local workspace bridge](../../agent/live/README.md). Default disabled; the editor user chooses permission mode. Build artifacts include the live MCP proxy separately from the isolated CLI.

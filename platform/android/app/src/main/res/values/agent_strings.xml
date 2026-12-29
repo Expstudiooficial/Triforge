@@ -1,0 +1,33 @@
+<resources>
+    <string name="agent_open">AI assistant</string>
+    <string name="agent_title">TriForge AI · Bring your own key</string>
+    <string name="agent_notice">Optional provider-powered text assistant. No scene, files or editor data are shared. Replies are display-only; tool execution is not enabled. The provider may charge for inference.</string>
+    <string name="agent_provider">Provider</string>
+    <string name="agent_custom">Compatible HTTPS API</string>
+    <string name="agent_destination_none">No provider connected</string>
+    <string name="agent_key">Provider API key (session only)</string>
+    <string name="agent_connect">Connect and load models</string>
+    <string name="agent_refresh">Refresh models</string>
+    <string name="agent_disconnect">Disconnect</string>
+    <string name="agent_model">Available API models</string>
+    <string name="agent_model_none">No models loaded</string>
+    <string name="agent_effort">Reasoning effort</string>
+    <string name="agent_default">Provider default</string>
+    <string name="agent_prompt">Enter a text prompt</string>
+    <string name="agent_send">Send prompt</string>
+    <string name="agent_reply">Provider response</string>
+    <string name="agent_reply_empty">No response yet</string>
+    <string name="agent_config_needed">Choose a provider and enter its API key and destination.</string>
+    <string name="agent_confirm_connect">Allow model discovery?</string>
+    <string name="agent_connect_disclosure">Send this API key only to:\n%1$s\n\nFetch the current model catalog. Use a key issued specifically for this provider. The key stays in this panel session and is cleared on disconnect or close.</string>
+    <string name="agent_allow">Allow and load</string>
+    <string name="agent_key_invalid">Key format is invalid. Keys may not contain spaces or control characters.</string>
+    <string name="agent_models_loaded">Loaded %1$d models. Some listed models may not support text inference.</string>
+    <string name="agent_prompt_needed">Enter a nonempty prompt first.</string>
+    <string name="agent_confirm_send">Send to provider?</string>
+    <string name="agent_send_disclosure">Destination: %1$s\nModel: %2$s\n\nOnly the text prompt is sent, with a 2,048 output-token request limit. This can incur provider charges. No project data or tools are sent.</string>
+    <string name="agent_complete">Response received</string>
+    <string name="agent_disconnected">Disconnected and session key cleared</string>
+    <string name="agent_working">Contacting provider…</string>
+    <string name="agent_operation_failed">Provider operation failed or configuration invalid. No automatic retry.</string>
+</resources>

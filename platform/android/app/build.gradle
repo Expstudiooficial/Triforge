@@ -11,6 +11,10 @@ def ultraDir = providers.gradleProperty('triforgeUltraDir')
     .map { file(it).absolutePath }
     .orElse(new File(rootDir, '../../extensions/ultra-rendering').canonicalPath)
 
+def providerDir = providers.gradleProperty('triforgeProviderDir')
+    .map { file(it).absolutePath }
+    .orElse(new File(rootDir, '../../agent/providers').canonicalPath)
+
 android {
     namespace 'com.expstudio.triforge'
     compileSdk 35
@@ -28,6 +32,7 @@ android {
                 arguments "-DTRIFORGE_RUNTIME_DIR=${runtimeDir.get()}",
                           "-DTRIFORGE_EDITOR_DIR=${editorDir.get()}",
                           "-DTRIFORGE_ULTRA_DIR=${ultraDir.get()}",
+                          "-DTRIFORGE_PROVIDER_DIR=${providerDir.get()}",
                           '-DANDROID_STL=c++_shared'
                 targets 'triforge_android'
             }

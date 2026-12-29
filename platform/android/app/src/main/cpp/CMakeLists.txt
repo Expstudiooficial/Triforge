@@ -17,9 +17,15 @@ if(NOT EXISTS "${TRIFORGE_ULTRA_DIR}/CMakeLists.txt")
 endif()
 set(TRIFORGE_BUILD_ULTRA_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${TRIFORGE_ULTRA_DIR}" ultra EXCLUDE_FROM_ALL)
-add_library(triforge_android SHARED mobile_session.cpp mobile_jni.cpp)
+if(NOT EXISTS "${TRIFORGE_PROVIDER_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Set TRIFORGE_PROVIDER_DIR to the native provider core")
+endif()
+# Android's TLS platform trust is used through the Java HTTPS bridge.
+set(TRIFORGE_PROVIDER_HTTPS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${TRIFORGE_PROVIDER_DIR}" provider EXCLUDE_FROM_ALL)
+add_library(triforge_android SHARED mobile_session.cpp mobile_jni.cpp provider_jni.cpp)
 target_compile_features(triforge_android PRIVATE cxx_std_20)
-target_link_libraries(triforge_android PRIVATE triforge_editor_runtime triforge_ultra_rendering)
+target_link_libraries(triforge_android PRIVATE triforge_editor_runtime triforge_ultra_rendering triforge_agent_providers)
 target_compile_options(triforge_android PRIVATE -Wall -Wextra -Wpedantic)
 
 # Host-side JNI integration smoke, separate from Android device validation.

@@ -45,10 +45,13 @@ public final class MainActivity extends Activity {
     private static final int IMPORT=101, EXPORT=102, MAX_FILE=4*1024*1024;
     private static final int BG=0xff151719,PANEL=0xff25292d,TEXT=0xffe6edf2,MUTED=0xff99a8b2,ACCENT=0xff62c6e9;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private AgentPanel agentPanel;
     private final ArrayList<View> controls=new ArrayList<>();
     private long handle; // exclusively on worker
     private boolean busy=true, destroyed=false,rebuilding=false;
     private int quality=1;
+    private static final String[] LANGUAGES={"en","sk","cs"};
+    private String currentLanguage="en";
     private long visibleSelection;
     private long[] displayedIds=new long[0];
     private TextView status, details;
@@ -89,8 +92,16 @@ public final class MainActivity extends Activity {
         ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);return a;
     }
+    @Override protected void attachBaseContext(Context base){
+        String code=base.getSharedPreferences("editor_settings",MODE_PRIVATE).getString("language","en");
+        if(!code.equals("sk")&&!code.equals("cs"))code="en";
+        currentLanguage=code;
+        Configuration localized=new Configuration(base.getResources().getConfiguration());
+        localized.setLocale(Locale.forLanguageTag(code));
+        super.attachBaseContext(base.createConfigurationContext(localized));
+    }
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);buildUi();
+        super.onCreate(state);quality=Math.max(0,Math.min(3,getSharedPreferences("editor_settings",MODE_PRIVATE).getInt("quality",1)));buildUi();
         File file=new File(getFilesDir(),"working.tfproj");
         final byte[] initialPath=utf8(file.getAbsolutePath());
         start(h->{},initialPath);
@@ -109,28 +120,47 @@ public final class MainActivity extends Activity {
             root.setPadding(left,top,right,bottom);return insets;
         });
         LinearLayout header=column();header.setPadding(dp(16),dp(10),dp(16),dp(8));header.setBackgroundColor(PANEL);
-        TextView title=label("TriForge  /  Editor",23,TEXT);title.setTypeface(null,android.graphics.Typeface.BOLD);
+        TextView title=label(getString(R.string.editor_title),23,TEXT);title.setTypeface(null,android.graphics.Typeface.BOLD);
         header.addView(title);
-        details=label("Exp_studio · Mobile workspace",12,MUTED);header.addView(details);
+        details=label(getString(R.string.mobile_workspace),12,MUTED);header.addView(details);
+        LinearLayout languageRow=row();languageRow.addView(label(getString(R.string.language),12,MUTED));
+        Spinner languageChoice=new Spinner(this);
+        languageChoice.setAdapter(adapter(new String[]{"English","Slovenčina","Čeština"}));
+        int languageIndex=currentLanguage.equals("sk")?1:currentLanguage.equals("cs")?2:0;
+        languageChoice.setSelection(languageIndex);controls.add(languageChoice);
+        languageChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            @Override public void onNothingSelected(AdapterView<?> p){}
+            @Override public void onItemSelected(AdapterView<?> p,View v,int pos,long id){
+                if(!busy&&!destroyed&&pos>=0&&pos<LANGUAGES.length&&!currentLanguage.equals(LANGUAGES[pos])){
+                    getSharedPreferences("editor_settings",MODE_PRIVATE).edit().putString("language",LANGUAGES[pos]).apply();
+                    recreate();
+                }
+            }
+        });
+        languageRow.addView(languageChoice,new LinearLayout.LayoutParams(0,-2,1));header.addView(languageRow);
+        toolbar(header,button(getString(R.string.agent_open),()->{
+            if(agentPanel!=null)agentPanel.close();
+            agentPanel=new AgentPanel(this);agentPanel.show();
+        }));
         root.addView(header);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=column();body.setPadding(dp(12),dp(8),dp(12),dp(16));
         scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        heading(body,"Viewport");
+        heading(body,getString(R.string.viewport));
         preview=new PreviewView(this);
         margin(body,preview,previewHeight(),0);
-        qualityChoice=new Spinner(this);qualityChoice.setAdapter(adapter(new String[]{"Draft · 320 × 240","Balanced · 640 × 480","High · 960 × 720","Ultra · 800 × 600 / SSAA"}));qualityChoice.setSelection(quality);
+        qualityChoice=new Spinner(this);qualityChoice.setAdapter(adapter(new String[]{getString(R.string.quality_draft),getString(R.string.quality_balanced),getString(R.string.quality_high),getString(R.string.quality_ultra)}));qualityChoice.setSelection(quality);
         qualityChoice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             @Override public void onNothingSelected(AdapterView<?> p){}
             @Override public void onItemSelected(AdapterView<?> p,View v,int pos,long id){
-                if(!rebuilding&&!busy&&pos!=quality){quality=pos;request(h->{});}
+                if(!rebuilding&&!busy&&pos!=quality){quality=pos;getSharedPreferences("editor_settings",MODE_PRIVATE).edit().putInt("quality",pos).apply();request(h->{});}
             }
         });
         controls.add(qualityChoice);margin(body,qualityChoice,-2,2);
-        body.addView(label("Tap to select · drag to orbit · pinch to zoom",12,MUTED));
-        status=label("Opening native editor…",13,TEXT);status.setPadding(0,dp(8),0,dp(8));
+        body.addView(label(getString(R.string.touch_help),12,MUTED));
+        status=label(getString(R.string.opening_editor),13,TEXT);status.setPadding(0,dp(8),0,dp(8));
         margin(body,status,-2,0);
-        heading(body,"Scene");
-        hierarchy=new Spinner(this);hierarchy.setAdapter(adapter(new String[]{"Loading…"}));controls.add(hierarchy);
+        heading(body,getString(R.string.scene));
+        hierarchy=new Spinner(this);hierarchy.setAdapter(adapter(new String[]{getString(R.string.loading)}));controls.add(hierarchy);
         hierarchy.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             @Override public void onNothingSelected(AdapterView<?> p){}
             @Override public void onItemSelected(AdapterView<?> p,View v,int pos,long id){
@@ -141,22 +171,22 @@ public final class MainActivity extends Activity {
             }
         });
         margin(body,hierarchy,-2,0);
-        toolbar(body,button("+ Cube",()->request(h->NativeSession.create(h,0))),
-                button("+ Sphere",()->request(h->NativeSession.create(h,1))),
-                button("+ Plane",()->request(h->NativeSession.create(h,2))),
-                button("+ Light",()->request(h->NativeSession.create(h,3))),
-                button("+ Empty",()->request(h->NativeSession.create(h,4))));
-        toolbar(body,button("Duplicate",()->request(h->NativeSession.duplicate(h))),
-                button("Delete",()->confirm("Delete selected subtree?","You can undo this edit.",()->request(h->NativeSession.remove(h)))),
-                button("Undo",()->request(h->NativeSession.undo(h))),
-                button("Redo",()->request(h->NativeSession.redo(h))));
-        heading(body,"Inspector");
-        name=field("Entity name");
+        toolbar(body,button(getString(R.string.add_cube),()->request(h->NativeSession.create(h,0))),
+                button(getString(R.string.add_sphere),()->request(h->NativeSession.create(h,1))),
+                button(getString(R.string.add_plane),()->request(h->NativeSession.create(h,2))),
+                button(getString(R.string.add_light),()->request(h->NativeSession.create(h,3))),
+                button(getString(R.string.add_empty),()->request(h->NativeSession.create(h,4))));
+        toolbar(body,button(getString(R.string.duplicate),()->request(h->NativeSession.duplicate(h))),
+                button(getString(R.string.delete),()->confirm(getString(R.string.delete_question),getString(R.string.undo_help),()->request(h->NativeSession.remove(h)))),
+                button(getString(R.string.undo),()->request(h->NativeSession.undo(h))),
+                button(getString(R.string.redo),()->request(h->NativeSession.redo(h))));
+        heading(body,getString(R.string.inspector));
+        name=field(getString(R.string.entity_name));
         LinearLayout nameRow=row();nameRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        nameRow.addView(button("Rename",()->{String n=name.getText().toString();request(h->NativeSession.rename(h,utf8(n)));}));
+        nameRow.addView(button(getString(R.string.rename),()->{String n=name.getText().toString();request(h->NativeSession.rename(h,utf8(n)));}));
         body.addView(nameRow);
         for(int group=0;group<3;++group){
-            final String[] titles={"Position (m)","Rotation (°)","Scale"};body.addView(label(titles[group],13,MUTED));
+            final String[] titles={getString(R.string.position),getString(R.string.rotation),getString(R.string.scale)};body.addView(label(titles[group],13,MUTED));
             LinearLayout axisRow=row();String[] axis={"X","Y","Z"};
             for(int i=0;i<3;i++){
                 EditText e=field(axis[i]);e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_SIGNED|InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -164,19 +194,19 @@ public final class MainActivity extends Activity {
             }
             body.addView(axisRow);
         }
-        toolbar(body,button("Apply transform",()->{
+        toolbar(body,button(getString(R.string.apply_transform),()->{
             double[] data=new double[9];
-            try{for(int i=0;i<9;++i){data[i]=Double.parseDouble(channels[i].getText().toString().trim());if(!Double.isFinite(data[i]))throw new NumberFormatException();}}
-            catch(NumberFormatException e){status.setText("Enter nine finite numbers.");return;}
+            try{for(int i=0;i<9;++i){data[i]=Double.parseDouble(channels[i].getText().toString().trim().replace(',','.'));if(!Double.isFinite(data[i]))throw new NumberFormatException();}}
+            catch(NumberFormatException e){status.setText(getString(R.string.numeric_error));return;}
             request(h->NativeSession.applyTransform(h,data));
         }));
-        heading(body,"Project");
-        body.addView(label("Changes are saved to the app's private working scene after each edit. Export copies before switching projects.",12,MUTED));
-        toolbar(body,button("Save",()->request(h->NativeSession.save(h))),
-                button("Open file",()->confirm("Replace working scene?","Export the current project first if you need to keep it.",this::chooseImport)),
-                button("Export",this::chooseExport));
-        toolbar(body,button("Neon studio",()->confirm("New Neon Studio?","This replaces the current working scene. Export it first to keep it.",()->request(h->NativeSession.preset(h,0)))),
-                button("Material studio",()->confirm("New Material Studio?","This replaces the current working scene. Export it first to keep it.",()->request(h->NativeSession.preset(h,1)))));
+        heading(body,getString(R.string.project));
+        body.addView(label(getString(R.string.autosave_help),12,MUTED));
+        toolbar(body,button(getString(R.string.save),()->request(h->NativeSession.save(h))),
+                button(getString(R.string.open_file),()->confirm(getString(R.string.replace_question),getString(R.string.export_first),this::chooseImport)),
+                button(getString(R.string.export),this::chooseExport));
+        toolbar(body,button(getString(R.string.neon_studio),()->confirm(getString(R.string.neon_question),getString(R.string.replace_working),()->request(h->NativeSession.preset(h,0)))),
+                button(getString(R.string.material_studio),()->confirm(getString(R.string.material_question),getString(R.string.replace_working),()->request(h->NativeSession.preset(h,1)))));
         setContentView(root);root.requestApplyInsets();setBusy(true);
     }
     private int previewHeight(){
@@ -189,8 +219,8 @@ public final class MainActivity extends Activity {
     }
     private void confirm(String title,String message,Runnable action){
         if(busy||destroyed)return;
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton("Cancel",null)
-                .setPositiveButton("Continue",(d,w)->action.run()).show();
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton(getString(R.string.cancel),null)
+                .setPositiveButton(getString(R.string.continue_action),(d,w)->action.run()).show();
     }
     private void setBusy(boolean yes){
         busy=yes;
@@ -200,16 +230,16 @@ public final class MainActivity extends Activity {
     }
     private void request(Action action){if(!busy&&!destroyed)start(action,null);}
     private void start(Action action,byte[] initPath){
-        setBusy(true);status.setText("Working…");
+        setBusy(true);status.setText(getString(R.string.working));
         final int q=quality;
         worker.execute(()->{
             Update result=null;String error=null;
             try{
                 if(initPath!=null)handle=NativeSession.open(initPath);
-                if(handle==0)throw new IllegalStateException("Native editor unavailable");
+                if(handle==0)throw new IllegalStateException(getString(R.string.native_unavailable));
                 action.perform(handle);
                 result=capture(q);
-            }catch(Exception|LinkageError e){error=e.getMessage()==null?"Editor operation failed":e.getMessage();}
+            }catch(Exception|LinkageError e){error=e.getMessage()==null?getString(R.string.operation_failed):e.getMessage();}
             final Update update=result;final String failure=error;
             runOnUiThread(()->{
                 if(destroyed){if(update!=null&&update.frame!=null)update.frame.recycle();return;}
@@ -230,11 +260,67 @@ public final class MainActivity extends Activity {
             }
         }
         u.ids=NativeSession.ids(handle);byte[][] names=NativeSession.names(handle);
-        if(names.length!=u.ids.length)throw new IllegalStateException("Invalid entity snapshot");
-        u.names=new String[names.length+1];u.names[0]="(No selection)";
+        if(names.length!=u.ids.length)throw new IllegalStateException(getString(R.string.invalid_snapshot));
+        u.names=new String[names.length+1];u.names[0]=getString(R.string.no_selection);
         for(int i=0;i<names.length;++i)u.names[i+1]=text(names[i]);
         u.selected=NativeSession.selection(handle);u.transform=NativeSession.transform(handle);
         u.status=text(NativeSession.status(handle));return u;
+    }
+    private String translateStatus(String raw){
+        if(raw==null||raw.isEmpty()||currentLanguage.equals("en"))return raw;
+        if(raw.endsWith(" · Saved"))return translateStatus(raw.substring(0,raw.length()-8))+" · "+getString(R.string.saved);
+        if(raw.startsWith("Autosave failed:"))return getString(R.string.autosave_failed)+raw.substring(16);
+        if(raw.startsWith("Import rejected:"))return getString(R.string.import_rejected)+raw.substring(16);
+        if(raw.startsWith("Preview unavailable:"))return getString(R.string.preview_unavailable)+raw.substring(20);
+        if(raw.startsWith("Ultra unavailable:"))return getString(R.string.ultra_unavailable)+raw.substring(18);
+        switch(raw){
+            case "Saved":return getString(R.string.saved);
+            case "Restored working scene":return getString(R.string.restored);
+            case "Cannot inspect saved project; autosave disabled":return getString(R.string.cannot_inspect);
+            case "Saved project unreadable; original preserved. Import or choose a new project to recover.":return getString(R.string.saved_unreadable);
+            case "Original saved project preserved; import or choose a new project first.":return getString(R.string.original_preserved);
+            case "Working scene saved":return getString(R.string.working_saved);
+            case "Selection not found":return getString(R.string.selection_missing);
+            case "Selected entity":return getString(R.string.selected_entity);
+            case "Selection cleared":return getString(R.string.selection_cleared);
+            case "Preview changed; tap again":return getString(R.string.preview_changed);
+            case "Invalid orbit":return getString(R.string.orbit_invalid);
+            case "Orbit camera":return getString(R.string.orbit_camera);
+            case "Invalid zoom":return getString(R.string.zoom_invalid);
+            case "Zoom camera":return getString(R.string.zoom_camera);
+            case "Mobile project entity limit reached":return getString(R.string.entity_limit);
+            case "Unknown primitive":return getString(R.string.unknown_primitive);
+            case "Create failed":return getString(R.string.create_failed);
+            case "No entity to delete":return getString(R.string.no_delete);
+            case "Deleted entity subtree":return getString(R.string.deleted_subtree);
+            case "No entity to duplicate":return getString(R.string.no_duplicate);
+            case "Duplicate failed":return getString(R.string.duplicate_failed);
+            case "Duplicated subtree":return getString(R.string.duplicated_subtree);
+            case "Nothing to undo":return getString(R.string.nothing_undo);
+            case "Nothing to redo":return getString(R.string.nothing_redo);
+            case "Invalid transform or no selection":return getString(R.string.invalid_transform);
+            case "Transform applied":return getString(R.string.transform_applied);
+            case "Invalid name or no selection":return getString(R.string.invalid_name);
+            case "Renamed entity":return getString(R.string.renamed);
+            case "Cannot quarantine unreadable project":return getString(R.string.quarantine_error);
+            case "Could not preserve original project":return getString(R.string.preserve_error);
+            case "No recovery name available":return getString(R.string.recovery_name);
+            case "Unknown scene preset":return getString(R.string.unknown_preset);
+            case "New working scene":return getString(R.string.new_working);
+            case "Imported project":return getString(R.string.imported);
+            case "Project exceeds 4 MiB limit or is empty":return getString(R.string.file_empty_large);
+            case "Project serialization failed":return getString(R.string.serialization_failed);
+            case "Invalid mobile viewport settings":return getString(R.string.invalid_viewport);
+            case "No usable preview camera":return getString(R.string.no_camera);
+            case "Created Cube":return getString(R.string.created_cube);
+            case "Created Sphere":return getString(R.string.created_sphere);
+            case "Created Plane":return getString(R.string.created_plane);
+            case "Created Point light":return getString(R.string.created_light);
+            case "Created Empty":return getString(R.string.created_empty);
+            case "Undo":return getString(R.string.undo);
+            case "Redo":return getString(R.string.redo);
+            default:return raw;
+        }
     }
     private void showUpdate(Update u){
         rebuilding=true;
@@ -244,8 +330,8 @@ public final class MainActivity extends Activity {
             hierarchy.setSelection(selection);qualityChoice.setSelection(quality);
             name.setText(selection==0?"":u.names[selection].trim());
             for(int i=0;i<channels.length;++i)channels[i].setText(u.transform==null?"":Double.toString(u.transform[i]));
-            status.setText(u.status);preview.setFrame(u.frame,u.revision);
-            details.setText(String.format(Locale.ROOT,"Exp_studio · %d entities · CPU %.1f ms%s",u.ids.length,u.elapsed,u.scale>1?" · "+u.scale+"× SSAA":""));
+            status.setText(translateStatus(u.status));preview.setFrame(u.frame,u.revision);
+            details.setText(getString(R.string.frame_stats,u.ids.length,u.elapsed,u.scale>1?" · "+u.scale+"× SSAA":""));
         } finally {rebuilding=false;}
     }
     private void chooseImport(){
@@ -263,21 +349,22 @@ public final class MainActivity extends Activity {
         final Uri uri=data.getData();
         if(code==IMPORT)request(h->{
             try(InputStream in=getContentResolver().openInputStream(uri)){
-                if(in==null)throw new IllegalStateException("Cannot open selected file");
+                if(in==null)throw new IllegalStateException(getString(R.string.cannot_open));
                 ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;
-                while((n=in.read(buffer))!=-1){if(out.size()+n>MAX_FILE)throw new IllegalStateException("Project exceeds 4 MiB limit");out.write(buffer,0,n);}
+                while((n=in.read(buffer))!=-1){if(out.size()+n>MAX_FILE)throw new IllegalStateException(getString(R.string.file_limit));out.write(buffer,0,n);}
                 NativeSession.importProject(h,out.toByteArray());
             }
         });
         if(code==EXPORT)request(h->{
-            byte[] dataBytes=NativeSession.exportProject(h);if(dataBytes==null)throw new IllegalStateException("Cannot serialize project");
+            byte[] dataBytes=NativeSession.exportProject(h);if(dataBytes==null)throw new IllegalStateException(getString(R.string.cannot_serialize));
             try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
-                if(out==null)throw new IllegalStateException("Cannot write selected file");out.write(dataBytes);
+                if(out==null)throw new IllegalStateException(getString(R.string.cannot_write));out.write(dataBytes);
             }
-            runOnUiThread(()->{if(!destroyed)android.widget.Toast.makeText(this,"Project exported",android.widget.Toast.LENGTH_SHORT).show();});
+            runOnUiThread(()->{if(!destroyed)android.widget.Toast.makeText(this,getString(R.string.project_exported),android.widget.Toast.LENGTH_SHORT).show();});
         });
     }
     @Override protected void onDestroy(){
+        if(agentPanel!=null){agentPanel.close();agentPanel=null;}
         destroyed=true;
         if(preview!=null)preview.setFrame(null,0);
         worker.execute(()->{if(handle!=0){NativeSession.close(handle);handle=0;}});
@@ -294,7 +381,7 @@ public final class MainActivity extends Activity {
         private boolean pinched;
         private double wheel;
         PreviewView(Context context){
-            super(context);setBackgroundColor(0xff080a0b);setFocusable(true);setContentDescription("TriForge rendered scene");
+            super(context);setBackgroundColor(0xff080a0b);setFocusable(true);setContentDescription(getString(R.string.rendered_scene));
             slop=ViewConfiguration.get(context).getScaledTouchSlop();
             scale=new ScaleGestureDetector(context,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
                 @Override public boolean onScale(ScaleGestureDetector d){
@@ -307,7 +394,7 @@ public final class MainActivity extends Activity {
         void setFrame(Bitmap f,long rev){Bitmap old=frame;frame=f;revision=rev;if(old!=null&&old!=f)old.recycle();invalidate();}
         @Override public void onDraw(Canvas canvas){
             super.onDraw(canvas);
-            if(frame==null){paint.setColor(MUTED);paint.setTextSize(dp(14));canvas.drawText("No rendered frame",dp(12),dp(24),paint);return;}
+            if(frame==null){paint.setColor(MUTED);paint.setTextSize(dp(14));canvas.drawText(getString(R.string.no_frame),dp(12),dp(24),paint);return;}
             float factor=Math.min((float)getWidth()/frame.getWidth(),(float)getHeight()/frame.getHeight());
             float w=frame.getWidth()*factor,h=frame.getHeight()*factor;
             dest.set((getWidth()-w)/2,(getHeight()-h)/2,(getWidth()+w)/2,(getHeight()+h)/2);

@@ -41,7 +41,7 @@ bool SoftwareViewport::refresh(const Document& doc,int width,int height,std::str
     }else image=renderer.render(loaded.scene,loaded.camera,width,height,&stats,settings);
     if(image.width!=width||image.height!=height||image.pixels.size()!=static_cast<std::size_t>(width)*height){error="Invalid renderer output";return false;}
     PreviewFrame next;
-    next.width=width;next.height=height;next.ultraScale=ultraScale;next.entityCount=loaded.entityCount;next.lightCount=loaded.lightCount;
+    next.width=width;next.height=height;next.ultraScale=ultraScale;next.ambientOcclusionApplied=stats.ambientOcclusionApplied;next.entityCount=loaded.entityCount;next.lightCount=loaded.lightCount;
     next.entitiesDrawn=stats.entitiesDrawn;next.triangles=stats.trianglesDrawn;next.milliseconds=stats.milliseconds;next.shadowsRendered=stats.shadowMapRendered;next.postApplied=stats.postApplied;next.hdrTarget=stats.hdrTarget;
     next.warnings=std::move(loaded.warnings);next.revision=frame_.revision+1;
     next.rgba.reserve(image.pixels.size()*4);

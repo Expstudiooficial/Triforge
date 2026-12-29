@@ -321,7 +321,7 @@ WidgetBounds viewport(Workspace& w,float width,float height,WorkspaceFrameInfo& 
             ImGui::TextDisabled("%s %.1f ms | %d x %d | %zu %s | %s",w.locale.text(d.directOpenGl?"Last OpenGL render":"Last CPU render"),
                 d.renderMilliseconds,d.width,d.height,d.triangles,w.locale.text("triangles"),
                 w.locale.text(d.cacheHit?"Cached":"Rendered"));
-            if(d.ultraScale){ImGui::SameLine();ImGui::TextDisabled("Ultra: %dx %s",d.ultraScale,d.ultraScale>1?"SSAA":"FXAA");}
+            if(d.ultraScale){ImGui::SameLine();ImGui::TextDisabled("Ultra: %dx %s%s",d.ultraScale,d.ultraScale>1?"SSAA":"FXAA",d.ambientOcclusionApplied?" + AO":"");}
             if(d.postApplied){ImGui::SameLine();ImGui::TextDisabled("%s",w.locale.text(d.hdrTarget?"HDR post":"Post without HDR"));}
             if(ImGui::IsItemHovered())ImGui::SetTooltip("%s: %zu | %s: %s",w.locale.text("Drawn entities"),
                 d.entities,w.locale.text("Shadows"),w.locale.text(d.shadowsRendered?"Yes":"No"));

@@ -52,6 +52,30 @@ jobs:
           path: |
             build/platform/windows/Release/triforge_editor_windows.exe
             build/agent/tools/Release/triforge_mcp.exe
+            build/agent/live/Release/triforge_mcp_live.exe
+          if-no-files-found: error
+      - name: Native Win32 window and create-undo smoke
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& "$PWD/build/platform/windows/Release/triforge_editor_windows.exe" --smoke --screenshot "$PWD/build/native-windows.ppm"'
+      - name: Upload real Windows smoke screenshot
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-windows-native-smoke
+          path: build/native-windows.ppm
+          if-no-files-found: error
+      - name: Native Linux OpenGL FBO smoke
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a ./build/editor/triforge_editor_native --smoke --direct-preview --screenshot build/native-linux.ppm
+      - name: Upload real Linux smoke screenshot
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforge-linux-native-smoke
+          path: build/native-linux.ppm
           if-no-files-found: error
   android-app:
     runs-on: ubuntu-24.04

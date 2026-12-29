@@ -1,0 +1,33 @@
+<resources>
+    <string name="agent_open">AI asistent</string>
+    <string name="agent_title">TriForge AI · Vlastný API kľúč</string>
+    <string name="agent_notice">Voliteľný textový asistent od poskytovateľa. Scéna, súbory ani údaje editora sa neodosielajú. Odpovede sa iba zobrazujú; spúšťanie nástrojov nie je povolené. Poskytovateľ môže účtovať poplatky za odpovede.</string>
+    <string name="agent_provider">Poskytovateľ</string>
+    <string name="agent_custom">Kompatibilné HTTPS API</string>
+    <string name="agent_destination_none">Žiadny poskytovateľ nie je pripojený</string>
+    <string name="agent_key">API kľúč (iba aktuálna relácia)</string>
+    <string name="agent_connect">Pripojiť a načítať modely</string>
+    <string name="agent_refresh">Obnoviť modely</string>
+    <string name="agent_disconnect">Odpojiť</string>
+    <string name="agent_model">Dostupné API modely</string>
+    <string name="agent_model_none">Modely nie sú načítané</string>
+    <string name="agent_effort">Úroveň uvažovania</string>
+    <string name="agent_default">Predvolená úroveň poskytovateľa</string>
+    <string name="agent_prompt">Napíš textovú požiadavku</string>
+    <string name="agent_send">Odoslať požiadavku</string>
+    <string name="agent_reply">Odpoveď poskytovateľa</string>
+    <string name="agent_reply_empty">Zatiaľ bez odpovede</string>
+    <string name="agent_config_needed">Vyber poskytovateľa a zadaj jeho API kľúč a cieľovú adresu.</string>
+    <string name="agent_confirm_connect">Povoliť načítanie modelov?</string>
+    <string name="agent_connect_disclosure">API kľúč odošleme iba na:\n%1$s\n\nNačíta sa aktuálny zoznam modelov. Použi kľúč vydaný pre tohto poskytovateľa. Kľúč zostáva iba v tejto relácii a vymaže sa pri odpojení alebo zatvorení.</string>
+    <string name="agent_allow">Povoliť a načítať</string>
+    <string name="agent_key_invalid">Neplatný formát kľúča. Kľúč nesmie obsahovať medzery ani riadiace znaky.</string>
+    <string name="agent_models_loaded">Načítané modely: %1$d. Niektoré modely nemusia podporovať textové odpovede.</string>
+    <string name="agent_prompt_needed">Najskôr napíš textovú požiadavku.</string>
+    <string name="agent_confirm_send">Odoslať poskytovateľovi?</string>
+    <string name="agent_send_disclosure">Cieľ: %1$s\nModel: %2$s\n\nOdošle sa iba textová požiadavka s limitom 2 048 výstupných tokenov. Poskytovateľ môže účtovať poplatky. Údaje projektu ani nástroje sa neodosielajú.</string>
+    <string name="agent_complete">Odpoveď prijatá</string>
+    <string name="agent_disconnected">Odpojené, kľúč relácie vymazaný</string>
+    <string name="agent_working">Pripájanie k poskytovateľovi…</string>
+    <string name="agent_operation_failed">Operácia zlyhala alebo je konfigurácia neplatná. Automatické opakovanie je vypnuté.</string>
+</resources>

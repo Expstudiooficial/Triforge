@@ -83,3 +83,7 @@ target_compile_definitions(engine_tests PRIVATE
 
 enable_testing()
 add_test(NAME engine_tests COMMAND engine_tests)
+
+add_executable(ambient_occlusion_tests tests/ambient_occlusion_tests.cpp)
+target_link_libraries(ambient_occlusion_tests PRIVATE engine_core)
+add_test(NAME ambient_occlusion_tests COMMAND ambient_occlusion_tests)

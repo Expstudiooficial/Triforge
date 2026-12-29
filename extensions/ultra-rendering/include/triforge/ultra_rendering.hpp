@@ -133,6 +133,12 @@ inline UltraFrame renderUltraSoftware(const engine::Scene& scene, engine::Entity
         auto settings = ultraSettings(frame.plan, style);
         // Current software renderer internally caps shadow maps at 1024.
         settings.shadowMapSize = std::min(settings.shadowMapSize, 1024);
+        // Ambient contact lighting is bounded separately from the SSAA target.
+        // Use the cheaper kernel under mobile-style render budgets; the renderer
+        // reports whether its optional allocation and pass actually completed.
+        settings.ambientOcclusion.enabled = true;
+        settings.ambientOcclusion.samples = limits.maxRenderPixels <= 4'194'304 ? 8 : 16;
+        settings.ambientOcclusion.maxPixels = std::min<std::uint64_t>(limits.maxRenderPixels,4'194'304);
         auto src = engine::SoftwareRenderer{}.render(scene, camera, frame.plan.renderWidth,
                                                       frame.plan.renderHeight, &frame.renderStats, settings);
         const auto resolveStart = std::chrono::steady_clock::now();

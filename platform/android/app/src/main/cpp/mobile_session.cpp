@@ -161,7 +161,7 @@ bool Session::refresh(int width,int height,unsigned quality){
         next.width=width;next.height=height;next.entityCount=snapshot->entityCount;next.lightCount=snapshot->lightCount;
         next.entitiesDrawn=rendered.renderStats.entitiesDrawn;next.triangles=rendered.renderStats.trianglesDrawn;
         next.milliseconds=rendered.totalMilliseconds;next.shadowsRendered=rendered.renderStats.shadowMapRendered;
-        next.postApplied=rendered.renderStats.postApplied;next.hdrTarget=rendered.renderStats.hdrTarget;
+        next.postApplied=rendered.renderStats.postApplied;next.hdrTarget=rendered.renderStats.hdrTarget;next.ultraScale=rendered.plan.scale;next.ambientOcclusionApplied=rendered.renderStats.ambientOcclusionApplied;
         next.warnings=std::move(snapshot->warnings);
         next.rgba.reserve(rendered.image.pixels.size()*4);
         auto toByte=[](float v){return static_cast<std::uint8_t>(triforge::runtime::finiteDisplay(v)*255.f+.5f);};
